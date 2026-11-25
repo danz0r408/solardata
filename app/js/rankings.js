@@ -1,5 +1,5 @@
-/* Rankings: onde vender. Municípios (mais clientes em potencial, menos exploradas, onde já se vende mais, com filtros)
-   e Estados (clientes em potencial no total ou por domicílio) */
+/* Rankings: onde vender. Municípios (mais potencial a instalar, menos exploradas, onde já se vende mais, com filtros)
+   e Estados (potencial a instalar no total ou por domicílio) */
 (function () {
   "use strict";
   if (!SD.sessao.exige()) return;
@@ -7,7 +7,7 @@
   var fmt = SD.fmt, el = SD.el, texto = SD.fmt.texto;
   var selEstado = el("rk-estado"), selPorte = el("rk-porte");
   var PASSO = 5;
-  var TIPOS = { espaco: "Mais clientes em potencial", oportunidade: "Menos exploradas", adocao: "Onde já se vende mais" };
+  var TIPOS = { espaco: "Mais potencial a instalar", oportunidade: "Menos exploradas", adocao: "Onde já se vende mais" };
 
   var params = new URLSearchParams(location.search);
   var ufInicial = params.get("uf"), porteInicial = params.get("porte");
@@ -20,19 +20,21 @@
 
   // ---------- Itens ----------
 
-  // Estado: a coluna da direita segue a ordem escolhida (total ou por mil domicílios)
+  // Estado: a coluna da direita segue a ordem escolhida (potência total ou kW por mil domicílios)
   function itemEstado(u) {
     var li = document.createElement("li");
     li.className = "rank";
     var valor = ordemEstados === "relativo"
-      ? (u.por_mil_domicilios != null ? fmt.numero(u.por_mil_domicilios, 1) : "–") + '<span class="rank__sub">por mil domicílios</span>'
-      : SD.escapa(texto(fmt.compacto(u.espaco))) + '<span class="rank__sub">clientes</span>';
+      ? '<span class="visually-hidden">Potencial por domicílio: </span>' +
+        (u.kw_por_mil_domicilios != null ? fmt.numero(u.kw_por_mil_domicilios, 1) : "–") + '<span class="rank__sub">kW por mil domicílios</span>'
+      : '<span class="visually-hidden">Potencial a instalar: </span>' + SD.escapa(texto(fmt.potencia(u.espaco_kw))) +
+        (u.espaco > 0 ? '<span class="rank__sub">≈' + SD.escapa(texto(fmt.compacto(u.espaco))) + " instalações</span>" : "");
     li.innerHTML =
       '<span class="rank__pos">' + u.posicao + "</span>" +
       '<span><a class="rank__name" href="' + SD.explorar.link({ tipo: "uf", codigo: u.codigo }) + '">' + SD.escapa(u.nome) + "</a>" +
       '<span class="rank__meta">' + SD.escapa(u.manchete) + "</span>" +
       '<span class="rank__meta rank__meta--leve">' + fmt.numero(u.municipios_com_espaco) + " de " + fmt.numero(u.municipios) +
-        " municípios com clientes em potencial</span></span>" +
+        " municípios com potencial a instalar</span></span>" +
       '<span class="rank__value">' + valor + "</span>";
     return li;
   }
@@ -118,7 +120,7 @@
 
   var estados = criaLista("estados", 27, function (limite) {
     return "/rankings/estados?ordem=" + ordemEstados + "&limite=" + limite;
-  }, preencheEstados, function () { return "Nenhum estado com clientes em potencial."; }, el("erro-estados"));
+  }, preencheEstados, function () { return "Nenhum estado com potencial a instalar."; }, el("erro-estados"));
 
   // ---------- Botões de escolha única (aria-pressed) ----------
 
@@ -146,7 +148,7 @@
     var aviso = el("rk-adocao-aviso");
     aviso.hidden = tipo !== "adocao";
     aviso.textContent = tipo === "adocao" ? SD.textos.adocaoAviso : "";
-    // "Incluir cidades com ressalvas" só muda a lista de clientes em potencial
+    // "Incluir cidades com ressalvas" só muda a lista de mais potencial
     el("rk-todas").hidden = tipo !== "espaco";
     rodape();
   }

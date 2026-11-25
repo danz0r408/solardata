@@ -1,5 +1,5 @@
 // Paleta do site (app/css/styles.css) convertida de OKLCH para hex.
-// Petróleo = dados, ações e seleção. Âmbar = reservado para oportunidade (nota e clientes em potencial).
+// Petróleo = dados, ações e seleção. Âmbar = reservado para oportunidade (nota e potencial a instalar).
 
 export const CORES = {
   claro: {

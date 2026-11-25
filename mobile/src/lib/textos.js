@@ -1,4 +1,4 @@
-// Textos explicativos, no mesmo vocabulário do site: clientes em potencial, cidades parecidas, nota de oportunidade.
+// Textos explicativos, no mesmo vocabulário do site: potencial a instalar (MW), cidades parecidas, nota de oportunidade.
 // Manchete, nível, contexto, argumentos e veredito de cada município vêm prontos da API.
 
 export const CIDADES_PARECIDAS =
@@ -33,8 +33,14 @@ export const IRRADIACAO_MEDIA_BRASIL = 5.04;
 
 // ---------- Rankings ----------
 
-export const MAIS_CLIENTES =
-  "Quantas instalações faltam para a cidade chegar ao nível de cidades parecidas. Favorece as cidades grandes.";
+export const MAIS_POTENCIAL =
+  "Mais potencial: potência (MW) que falta para a cidade chegar ao nível de cidades parecidas. Favorece as cidades grandes.";
+
+// Glossário (Perfil): [termo, explicação]
+export const POTENCIAL_A_INSTALAR = ["Potencial a instalar (MW)",
+  ": potência que falta para a cidade chegar ao nível de cidades parecidas = instalações que faltam × potência média por instalação da cidade."];
+export const INSTALACOES_QUE_FALTAM = ["Instalações que faltam",
+  ": quantas instalações faltam para a cidade chegar ao nível de cidades parecidas."];
 
 export const MENOS_EXPLORADAS =
   "Cidades com a maior nota: poucas instalações para o tamanho, comparadas a cidades parecidas.";
@@ -44,8 +50,8 @@ export const ONDE_JA_SE_VENDE =
 
 export const COM_RESSALVAS = "Com ressalvas (muitos prédios ou modelos em desacordo)";
 
-export const ESTADOS_CLIENTES =
-  "Soma dos clientes em potencial das cidades do estado. Por domicílio compara estados de tamanhos diferentes (o DF fica de fora).";
+export const ESTADOS_POTENCIAL =
+  "Soma do potencial a instalar (MW) das cidades do estado. Por domicílio compara estados de tamanhos diferentes (o DF fica de fora).";
 
 // "10/2026" ou "2026-10" -> "out/2026"
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

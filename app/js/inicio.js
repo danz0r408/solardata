@@ -1,4 +1,4 @@
-/* Início: onde vender perto da base, e a ficha da base (nota de oportunidade, indicadores e evolução) */
+/* Início: a ficha da base (nota de oportunidade, indicadores e evolução) e, abaixo, onde vender perto dela */
 (function () {
   "use strict";
   if (!SD.sessao.exige()) return;
@@ -29,7 +29,7 @@
   el("perto-definir").addEventListener("click", trocaLocal);
 
   // ---------- Oportunidades perto de você ----------
-  // Base municipal: os 5 com mais clientes em potencial no raio. Estado: os 5 do estado. Sem base escolhida: os 5 do Brasil.
+  // Base municipal: os 5 com mais potencial a instalar (MW) no raio. Estado: os 5 do estado. Sem base escolhida: os 5 do Brasil.
 
   var controlePerto = null;
 
@@ -50,15 +50,15 @@
     el("perto-erro").hidden = true;
     if (!base) {
       el("perto-titulo").textContent = "Oportunidades no Brasil";
-      el("perto-base").textContent = "Cidades com mais clientes em potencial. Defina sua base para ver as mais perto de você.";
+      el("perto-base").textContent = "Cidades com mais potencial a instalar. Defina sua base para ver as mais perto de você.";
     } else if (base.tipo === "uf") {
       el("perto-titulo").textContent = "Oportunidades em " + base.nome;
-      el("perto-base").textContent = "Cidades do estado com mais clientes em potencial.";
+      el("perto-base").textContent = "Cidades do estado com mais potencial a instalar.";
       caminho += "&uf=" + encodeURIComponent(base.codigo);
       completo = "rankings.html?uf=" + encodeURIComponent(base.codigo);
     } else {
       el("perto-titulo").textContent = "Oportunidades perto de você";
-      el("perto-base").textContent = "Mais clientes em potencial a até " + raio + " km de " + SD.local.rotulo(base) + ".";
+      el("perto-base").textContent = "Mais potencial a instalar a até " + raio + " km de " + SD.local.rotulo(base) + ".";
       caminho += "&base=" + encodeURIComponent(base.codigo) + "&raio_km=" + raio;
       completo = "rankings.html?perto=1";
       marcaRaio(raio);
@@ -73,7 +73,7 @@
       .then(function (itens) {
         lista.innerHTML = "";
         if (!itens.length) {
-          lista.innerHTML = '<li class="empty-state">Nenhuma cidade com clientes em potencial' +
+          lista.innerHTML = '<li class="empty-state">Nenhuma cidade com potencial a instalar' +
             (base && base.tipo === "municipio" ? " a até " + raio + " km. Tente um raio maior." : " aqui.") + "</li>";
         } else {
           SD.preencheMunicipios(lista, itens, "espaco", true);
@@ -371,7 +371,7 @@
         carrega();
       }, {
         titulo: "Onde fica sua base?",
-        texto: "Mostramos as cidades com mais clientes em potencial perto dela.",
+        texto: "Mostramos as cidades com mais potencial a instalar perto dela.",
         pular: true
       });
     }

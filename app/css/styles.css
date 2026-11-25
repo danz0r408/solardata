@@ -825,16 +825,15 @@ a { color: inherit; }
 .ipne__selo { margin-left: auto; }
 .ipne__head { flex-wrap: wrap; }
 
-/* Início: oportunidades perto da base, acima da ficha da base */
-.perto { padding-top: 24px; }
+/* Início: oportunidades perto da base, abaixo da ficha da base */
 .perto .section__head { flex-wrap: wrap; margin-bottom: 4px; }
 .perto__base { font-size: var(--t-sm); color: var(--muted); }
 .perto ol { margin-top: 4px; }
-/* reserva o espaço dos 5 itens enquanto a lista chega: a ficha abaixo não pula (CLS) */
+/* reserva o espaço dos 5 itens enquanto a lista chega (CLS) */
 .perto ol[aria-busy="true"]:empty { min-height: 520px; }
 .perto__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 8px; font-size: var(--t-sm); }
 .perto__acoes .more { margin-top: 0; }
-.perto + #conteudo > .section:first-child { margin-top: 32px; border-top: 1px solid var(--line); }
+#conteudo + .perto { margin-top: 32px; border-top: 1px solid var(--line); }
 
 /* Rankings: ordenação e filtros em chips, raio logo abaixo */
 /* .chips.chips--*: a regra .chips (mais abaixo) usa o atalho margin e zeraria a margem de cima */
@@ -1188,6 +1187,10 @@ button.button {
 }
 
 .toggle button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+
+/* Estados: o toggle de ordem desce para baixo do título quando não cabe, sem quebrar o rótulo */
+#estados .section__head { flex-wrap: wrap; row-gap: 8px; }
+#estados .toggle button { white-space: nowrap; }
 
 .rank__name { text-decoration: none; }
 a.rank__name:hover { color: var(--petrol); }

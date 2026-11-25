@@ -29,25 +29,6 @@
     <p class="notice" id="dica" hidden>Mostrando Campinas como exemplo. <button class="text-link link-button" type="button" id="dica-trocar">Definir minha base</button> para ver as oportunidades perto de você.</p>
     <p class="notice" id="erro" role="alert" hidden></p>
 
-    <!-- Onde vender: os municípios com mais clientes em potencial perto da base (ou no estado, ou no Brasil) -->
-    <section class="section perto" id="perto" aria-labelledby="perto-titulo">
-      <div class="section__head">
-        <h2 class="section__title" id="perto-titulo">Oportunidades perto de você</h2>
-        <div class="toggle" role="group" aria-label="Distância da base" id="perto-raio" hidden>
-          <button type="button" data-raio="50" aria-pressed="false">50 km</button>
-          <button type="button" data-raio="100" aria-pressed="true">100 km</button>
-          <button type="button" data-raio="200" aria-pressed="false">200 km</button>
-        </div>
-      </div>
-      <p class="perto__base" id="perto-base" aria-live="polite"></p>
-      <p class="notice" id="perto-erro" role="alert" hidden></p>
-      <ol id="perto-lista" aria-busy="true"></ol>
-      <div class="perto__acoes">
-        <button class="more" type="button" id="perto-definir" hidden>Definir minha base</button>
-        <a class="text-link" id="perto-completo" href="rankings.html">Ver ranking completo <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
-
     <div id="conteudo" aria-busy="true">
       <!-- Nota de oportunidade (IPNE) -->
       <section class="section" aria-labelledby="ipne-titulo" id="ipne">
@@ -65,7 +46,7 @@
         </p>
         <p class="ipne__headline" id="ipne-manchete"></p>
 
-        <!-- Hoje x cidades parecidas: a parte que falta na barra de cima são os clientes em potencial -->
+        <!-- Hoje x cidades parecidas: a parte que falta na barra de cima são as instalações que faltam -->
         <div class="compare" id="ipne-compare" role="img" hidden>
           <div class="compare__row">
             <span class="compare__label">Hoje</span>
@@ -134,6 +115,25 @@
         </table>
       </section>
     </div>
+
+    <!-- Onde vender: os municípios com mais potencial a instalar perto da base (ou no estado, ou no Brasil) -->
+    <section class="section perto" id="perto" aria-labelledby="perto-titulo">
+      <div class="section__head">
+        <h2 class="section__title" id="perto-titulo">Oportunidades perto de você</h2>
+        <div class="toggle" role="group" aria-label="Distância da base" id="perto-raio" hidden>
+          <button type="button" data-raio="50" aria-pressed="false">50 km</button>
+          <button type="button" data-raio="100" aria-pressed="true">100 km</button>
+          <button type="button" data-raio="200" aria-pressed="false">200 km</button>
+        </div>
+      </div>
+      <p class="perto__base" id="perto-base" aria-live="polite"></p>
+      <p class="notice" id="perto-erro" role="alert" hidden></p>
+      <ol id="perto-lista" aria-busy="true"></ol>
+      <div class="perto__acoes">
+        <button class="more" type="button" id="perto-definir" hidden>Definir minha base</button>
+        <a class="text-link" id="perto-completo" href="rankings.html">Ver ranking completo <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
   </main>
 
   <nav class="tabbar" aria-label="Navegação principal">

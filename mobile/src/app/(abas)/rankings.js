@@ -1,12 +1,12 @@
-// Rankings: onde vender. Municípios (mais clientes em potencial, menos exploradas, onde já se vende mais, com filtros)
-// e estados (mais clientes, no total ou por domicílio)
+// Rankings: onde vender. Municípios (mais potencial a instalar, menos exploradas, onde já se vende mais, com filtros)
+// e estados (mais potencial em MW, no total ou por domicílio)
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { api, ignoravel } from "../../lib/api";
 import { useApp, useLocais } from "../../lib/estado";
-import { compacto, numero, texto } from "../../lib/fmt";
-import { COM_RESSALVAS, ESTADOS_CLIENTES, MAIS_CLIENTES, MENOS_EXPLORADAS, ONDE_JA_SE_VENDE, RESSALVA } from "../../lib/textos";
+import { numero, potencia, texto } from "../../lib/fmt";
+import { COM_RESSALVAS, ESTADOS_POTENCIAL, MAIS_POTENCIAL, MENOS_EXPLORADAS, ONDE_JA_SE_VENDE, RESSALVA } from "../../lib/textos";
 import Seletor from "../../components/Seletor";
 import { Aviso, Carregando, Chip, ItemLista, ListaRanking, MaisMenos, Secao, Segmentado, Tela, Txt } from "../../components/ui";
 
@@ -20,11 +20,11 @@ const PORTES = [
 const ABAS = [{ valor: "municipios", titulo: "Municípios" }, { valor: "estados", titulo: "Estados" }];
 // "Onde já se vende mais" fica por último: não é oportunidade
 const ORDENS = [
-  { valor: "espaco", titulo: "Mais clientes em potencial", legenda: MAIS_CLIENTES },
+  { valor: "espaco", titulo: "Mais potencial (MW)", secao: "Mais potencial a instalar", legenda: MAIS_POTENCIAL },
   { valor: "oportunidade", titulo: "Menos exploradas", legenda: MENOS_EXPLORADAS },
   { valor: "adocao", titulo: "Onde já se vende mais", legenda: ONDE_JA_SE_VENDE },
 ];
-const ORDENS_ESTADOS = [{ valor: "absoluto", titulo: "Mais clientes" }, { valor: "relativo", titulo: "Mais clientes por domicílio" }];
+const ORDENS_ESTADOS = [{ valor: "absoluto", titulo: "Mais potencial (MW)" }, { valor: "relativo", titulo: "Potencial por domicílio" }];
 
 // Lista paginada de 5 em 5. Quem chama dá uma key com a consulta: filtro novo remonta a lista e volta aos 5 primeiros.
 // "Ver menos" só recolhe a lista já carregada; "fim" lembra que a API não tinha mais itens.
@@ -73,7 +73,7 @@ function ListaEstados({ ordem, aoAbrir, aoErro }) {
   const { itens, mostrados, pagina } = usePaginada("/rankings/estados?ordem=" + ordem, MAXIMO_ESTADOS, aoErro);
 
   if (!itens) return <Carregando />;
-  if (!itens.length) return <Txt variante="fraco" style={{ paddingVertical: 12 }}>Nenhum estado com clientes em potencial.</Txt>;
+  if (!itens.length) return <Txt variante="fraco" style={{ paddingVertical: 12 }}>Nenhum estado com potencial a instalar.</Txt>;
 
   const relativo = ordem === "relativo";
   return (
@@ -85,8 +85,8 @@ function ListaEstados({ ordem, aoAbrir, aoErro }) {
           nome={u.nome}
           meta={u.manchete}
           valor={relativo
-            ? (u.por_mil_domicilios != null ? numero(u.por_mil_domicilios, 1) + " por mil dom." : "–")
-            : texto(compacto(u.espaco)) + " clientes"}
+            ? (u.kw_por_mil_domicilios != null ? numero(u.kw_por_mil_domicilios, 0) + " kW por mil domicílios" : "–")
+            : texto(potencia(u.espaco_kw))}
           onPress={() => aoAbrir({ tipo: "uf", codigo: u.codigo, nome: u.nome, uf: u.codigo })}
         />
       ))}
@@ -178,7 +178,7 @@ export default function Rankings() {
             </Txt>
           ) : null}
 
-          <Secao titulo={ordemAtual.titulo} style={{ marginTop: 20 }}>
+          <Secao titulo={ordemAtual.secao || ordemAtual.titulo} style={{ marginTop: 20 }}>
             <ListaMunicipios key={consulta} consulta={consulta} tipo={ordem} ressalvas={ordem === "espaco" && !todas}
               aoAbrir={abre} aoErro={setErro} />
           </Secao>
@@ -192,10 +192,10 @@ export default function Rankings() {
           <View style={{ marginTop: 16 }}>
             <Segmentado opcoes={ORDENS_ESTADOS} valor={ordemEstados} aoMudar={setOrdemEstados} />
           </View>
-          <Secao titulo="Estados com mais clientes em potencial" style={{ marginTop: 20 }}>
+          <Secao titulo="Estados com mais potencial a instalar" style={{ marginTop: 20 }}>
             <ListaEstados key={ordemEstados} ordem={ordemEstados} aoAbrir={abre} aoErro={setErro} />
           </Secao>
-          <Txt variante="legenda" style={{ marginTop: 24 }}>{ESTADOS_CLIENTES + " " + RESSALVA}</Txt>
+          <Txt variante="legenda" style={{ marginTop: 24 }}>{ESTADOS_POTENCIAL + " " + RESSALVA}</Txt>
         </>
       )}
     </Tela>

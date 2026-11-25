@@ -388,10 +388,11 @@
   }
 
   // Cabeçalho da coluna da direita em cada ordenação (Rankings)
-  var COLUNA = { espaco: "Clientes", oportunidade: "Nota", adocao: "Instaladas" };
+  var COLUNA = { espaco: "Potencial", oportunidade: "Nota", adocao: "Instaladas" };
 
   // Linha de ranking de municípios. A coluna da direita e a barra seguem o critério da lista:
-  // - espaco: clientes em potencial (barra relativa ao maior da lista); nota e nível pequenos na meta
+  // - espaco: potencial a instalar em kW/MW (barra relativa ao maior da lista); instalações que faltam
+  //   pequenas embaixo do valor; nota e nível pequenos na meta
   // - oportunidade: nota de 0 a 100 com o nível embaixo; barra = nota
   // - adocao: instalações hoje, sem barra
   function itemMunicipio(m, criterio, maiorEspaco) {
@@ -409,12 +410,11 @@
         (m.nivel ? '<span class="rank__sub">' + escapa(m.nivel) + "</span>" : "");
       if (m.ipne != null) barra = m.ipne;
     } else {
-      var temEspaco = m.espaco != null && m.espaco > 0;
-      if (temEspaco && m.espaco_kw) meta.push("~" + texto(potencia(m.espaco_kw)));
+      var temEspaco = m.espaco != null && m.espaco > 0 && m.espaco_kw > 0;
       if (m.ipne != null) meta.push("Nota " + m.ipne + (m.nivel ? " · " + m.nivel : ""));
-      valor = '<span class="visually-hidden">Clientes em potencial: </span>' + (temEspaco ? escapa(texto(compacto(m.espaco))) : "–") +
-        '<span class="rank__sub">clientes</span>';
-      if (temEspaco && maiorEspaco > 0) barra = Math.max(m.espaco / maiorEspaco * 100, 1.5);
+      valor = '<span class="visually-hidden">Potencial a instalar: </span>' + (temEspaco ? escapa(texto(potencia(m.espaco_kw))) : "–") +
+        (temEspaco ? '<span class="rank__sub">≈' + escapa(texto(compacto(m.espaco))) + " instalações</span>" : "");
+      if (temEspaco && maiorEspaco > 0) barra = Math.max(m.espaco_kw / maiorEspaco * 100, 1.5);
     }
 
     li.innerHTML =
@@ -433,7 +433,7 @@
     var frag = document.createDocumentFragment();
     var maior = 0, separou = false, i;
     if (criterio === "espaco") {
-      for (i = 0; i < itens.length; i++) if (itens[i].espaco > maior) maior = itens[i].espaco;
+      for (i = 0; i < itens.length; i++) if (itens[i].espaco_kw > maior) maior = itens[i].espaco_kw;
     }
     for (i = 0; i < itens.length; i++) {
       var m = itens[i];
@@ -485,7 +485,7 @@
   }
 
   // Textos explicativos repetidos em várias abas: uma fonte só, para todas dizerem o mesmo.
-  // Vocabulário para o vendedor leigo (igual ao mobile e à API): "clientes em potencial",
+  // Vocabulário para o vendedor leigo (igual ao mobile e à API): "potencial a instalar" (MW),
   // "cidades parecidas", "nota de oportunidade". "IPNE" só aparece na ajuda e na metodologia.
   // Rodapés: no máximo 2 frases curtas.
   var textos = {
@@ -493,17 +493,19 @@
     legendaNota: "Nota de 0 a 100: quanto maior, menos explorada a cidade em relação a cidades parecidas.",
     ressalva: "Mostra onde procurar clientes. Não garante vendas.",
     criterio: {
-      espaco: "Clientes em potencial: instalações que faltam para a cidade chegar ao nível de cidades parecidas.",
+      espaco: "Mais potencial: potência (MW) que falta para a cidade chegar ao nível de cidades parecidas.",
       oportunidade: "Menos exploradas: ordena pela nota de oportunidade (0 a 100), que favorece cidades menores.",
       adocao: "Instaladas: sistemas solares registrados hoje na ANEEL."
     },
     // linha abaixo dos chips quando "Onde já se vende mais" está ativo
     adocaoAviso: "Mostra onde já existem mais instalações hoje: mercado consolidado, com mais concorrência. Não é oportunidade.",
-    estados: "Soma dos clientes em potencial dos municípios. Por domicílio compara estados grandes e pequenos; o DF fica de fora.",
+    estados: "Soma do potencial a instalar (MW) dos municípios. Por domicílio compara estados grandes e pequenos; o DF fica de fora.",
     // Painel do ⓘ ao lado da nota (HTML)
     comoLerNota: "<p>A <strong>nota de oportunidade</strong> (IPNE, Índice de Potencial Não Explorado) compara as instalações " +
       "de hoje com as de <strong>cidades parecidas</strong>: mesma faixa de renda, população, domicílios e sol, no mesmo estado.</p>" +
       "<p>Vai de 0 a 100. <strong>Perto de 100</strong>: muito pouco explorada. <strong>Perto de 0</strong>: muito bem explorada.</p>" +
+      "<p><strong>Potencial a instalar (MW)</strong>: potência que falta para a cidade chegar ao nível de cidades parecidas = " +
+      "instalações que faltam × potência média por instalação da cidade.</p>" +
       "<p>Mostra onde procurar clientes. Não garante vendas. <a class=\"text-link\" href=\"perfil.html#como-ler\">Como a nota é calculada</a></p>",
     semelhantes: function (nome) {
       return "Cidades do Brasil com população, renda e domicílios mais próximos de " + nome + ". Servem para comparar.";
@@ -512,7 +514,7 @@
     semNota: function (r) {
       if (r.tipo === "uf") {
         return "A nota de oportunidade é calculada por município. " +
-          '<a class="text-link" href="rankings.html?uf=' + encodeURIComponent(r.uf) + '">Ver os municípios com mais clientes em potencial em ' +
+          '<a class="text-link" href="rankings.html?uf=' + encodeURIComponent(r.uf) + '">Ver os municípios com mais potencial a instalar em ' +
           escapa(r.nome) + "</a>.";
       }
       return "Sem nota: ela compara cada município com outros do mesmo estado, e o Distrito Federal tem um só.";

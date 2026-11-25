@@ -44,7 +44,7 @@
           <h2 class="section__title" id="mapa-titulo">Estados</h2>
         </div>
         <div class="toggle" role="group" aria-label="Cor do mapa">
-          <button type="button" data-mapa="clientes" aria-pressed="true">Clientes em potencial</button>
+          <button type="button" data-mapa="potencial" aria-pressed="true">Potencial (MW)</button>
           <button type="button" data-mapa="adocao" aria-pressed="false">Onde já se vende mais</button>
         </div>
       </div>
@@ -67,7 +67,7 @@
 
       <!-- Brasil: os 3 estados com maior valor -->
       <div id="mapa-estados">
-        <p class="picker__label" id="mapa-top-titulo">Mais clientes por domicílio · Brasil</p>
+        <p class="picker__label" id="mapa-top-titulo">Mais potencial por domicílio · Brasil</p>
         <ol class="results rows map__top" id="mapa-top" aria-labelledby="mapa-top-titulo"></ol>
       </div>
 
@@ -106,7 +106,8 @@
           <div><dt>Nível</dt><dd id="f-nivel">–</dd></div>
           <div><dt>Instalações hoje</dt><dd id="f-hoje">–</dd></div>
           <div><dt>Cidades parecidas têm</dt><dd id="f-ref">–</dd></div>
-          <div><dt>Clientes em potencial</dt><dd id="f-espaco">–</dd></div>
+          <div><dt>Potencial a instalar</dt><dd id="f-espaco-kw">–</dd></div>
+          <div><dt>Instalações que faltam</dt><dd id="f-espaco">–</dd></div>
           <div><dt>Posição na nota</dt><dd id="f-pos">–</dd></div>
         </dl>
         <p class="notice" id="f-oport-contexto" hidden></p>

@@ -28,7 +28,7 @@
     <!-- Municípios: onde vender, com ordenação e filtros -->
     <div id="painel-municipios">
       <div class="chips chips--topo" role="group" aria-label="Ordenar por" id="rk-ordem">
-        <button type="button" data-tipo="espaco" aria-pressed="true">Mais clientes em potencial</button>
+        <button type="button" data-tipo="espaco" aria-pressed="true">Mais potencial (MW)</button>
         <button type="button" data-tipo="oportunidade" aria-pressed="false">Menos exploradas</button>
         <button type="button" data-tipo="adocao" aria-pressed="false">Onde já se vende mais</button>
       </div>
@@ -61,8 +61,8 @@
 
       <section class="section" id="municipios" aria-labelledby="municipios-titulo">
         <div class="section__head">
-          <h2 class="section__title" id="municipios-titulo">Mais clientes em potencial</h2>
-          <span class="meta" id="municipios-meta">Clientes</span>
+          <h2 class="section__title" id="municipios-titulo">Mais potencial a instalar</h2>
+          <span class="meta" id="municipios-meta">Potencial</span>
         </div>
         <ol id="lista-municipios" aria-busy="true"></ol>
         <div class="more-acoes">
@@ -72,15 +72,15 @@
       </section>
     </div>
 
-    <!-- Estados: soma dos clientes em potencial dos municípios -->
+    <!-- Estados: soma do potencial a instalar (MW) dos municípios -->
     <div id="painel-estados" hidden>
       <p class="notice" id="erro-estados" role="alert" hidden></p>
       <section class="section" id="estados" aria-labelledby="estados-titulo">
         <div class="section__head">
-          <h2 class="section__title" id="estados-titulo">Estados com mais clientes em potencial</h2>
+          <h2 class="section__title" id="estados-titulo">Estados com mais potencial a instalar</h2>
           <div class="toggle" role="group" aria-label="Ordenar estados" id="est-ordem">
-            <button type="button" data-ordem="absoluto" aria-pressed="true">Mais clientes</button>
-            <button type="button" data-ordem="relativo" aria-pressed="false">Mais clientes por domicílio</button>
+            <button type="button" data-ordem="absoluto" aria-pressed="true">Mais potencial (MW)</button>
+            <button type="button" data-ordem="relativo" aria-pressed="false">Potencial por domicílio</button>
           </div>
         </div>
         <ol id="lista-estados" aria-busy="true"></ol>

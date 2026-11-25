@@ -46,7 +46,7 @@ export default function EscolherLocal() {
     <Tela cabecalho={cabecalho} bordas={["top", "bottom"]}>
       {primeiraVez ? (
         <Txt variante="fraco" style={{ marginBottom: 12 }}>
-          A cidade de onde você atende. O Início mostra as cidades com mais clientes em potencial perto dela.
+          A cidade de onde você atende. O Início mostra as cidades com mais potencial a instalar perto dela.
         </Txt>
       ) : null}
       <CampoBusca valor={busca.q} aoMudar={busca.setQ} placeholder="Digite um município ou estado" autoFocus

@@ -44,17 +44,17 @@
 
   var MAPA = window.SD_MAPA;
   var NS = "http://www.w3.org/2000/svg";
-  // Estados: mesmo critério do ranking de estados (clientes em potencial por mil domicílios).
+  // Estados: mesmo critério do ranking de estados (kW de potencial a instalar por mil domicílios).
   // Dentro de um estado, os municípios seguem pela nota de oportunidade.
   // valor: leitura completa (texto do mapa, aria-label); lista: coluna das listas; escala: pontas da legenda.
   var METRICAS = {
-    clientes: {
-      titulo: "Mais clientes por domicílio", classe: "map--oportunidade", campoUF: "clientes_por_mil_domicilios", campoMun: "ipne",
-      valor: function (v) { return fmt.numero(v, 1) + " clientes em potencial por mil domicílios"; },
-      lista: function (v) { return fmt.numero(v, 1) + " por mil domicílios"; },
+    potencial: {
+      titulo: "Mais potencial por domicílio", classe: "map--oportunidade", campoUF: "kw_por_mil_domicilios", campoMun: "ipne",
+      valor: function (v) { return fmt.numero(v, 1) + " kW de potencial por mil domicílios"; },
+      lista: function (v) { return fmt.numero(v, 1) + " kW por mil domicílios"; },
       escala: function (v) { return fmt.numero(v, 1); },
       valorMun: function (v) { return "Nota " + fmt.numero(v, 0); },
-      legenda: "Clientes em potencial por mil domicílios, o mesmo critério do ranking de estados. O Distrito Federal fica sem dado.",
+      legenda: "kW de potencial por mil domicílios, o mesmo critério do ranking de estados. O Distrito Federal fica sem dado.",
       legendaMun: "Nota de oportunidade de cada município (0 a 100). Cor mais forte, menos explorada."
     },
     adocao: {
@@ -67,9 +67,9 @@
       legendaMun: "Onde já se vende mais: instalações por 1.000 habitantes, em escala logarítmica. Não é oportunidade."
     }
   };
-  var estados = {};       // sigla -> {codigo, nome, regiao, clientes_por_mil_domicilios, inst_por_mil_hab}
+  var estados = {};       // sigla -> {codigo, nome, regiao, kw_por_mil_domicilios, inst_por_mil_hab}
   var formas = {};        // sigla -> <path> do estado
-  var metrica = "clientes", regiao = "", regiaoNome = "Brasil";
+  var metrica = "potencial", regiao = "", regiaoNome = "Brasil";
   var dentro = null;      // sigla do estado aberto no mapa (null = Brasil)
   var camadaMun = null;   // <g> com os municípios do estado aberto
   var formasMun = {};     // código IBGE -> <path> do município
@@ -281,7 +281,7 @@
     var m = METRICAS[metrica], campo = m.campoMun;
     var lista = Object.keys(dadosMun).map(function (c) { return dadosMun[c]; });
     var escala;
-    if (metrica === "clientes") {
+    if (metrica === "potencial") {
       // a nota já vai de 0 a 100
       escala = function (v) { return v / 100; };
       el("mapa-min").textContent = "0";
@@ -489,9 +489,14 @@
       el("f-nivel").textContent = ipne.nivel;
       el("f-hoje").textContent = fmt.numero(r.instalacoes);
       el("f-ref").textContent = "cerca de " + texto(fmt.compacto(ipne.referencia));
-      el("f-espaco").textContent = ipne.em_linha ? "No nível de cidades parecidas"
-        : ipne.espaco > 0 ? "cerca de " + texto(fmt.compacto(ipne.espaco))
-        : "Nenhum (" + texto(fmt.compacto(-ipne.espaco)) + " a mais)";
+      // Potencial a instalar (kW/MW) é o principal; instalações que faltam, o secundário
+      var falta = !ipne.em_linha && ipne.espaco > 0;
+      el("f-espaco-kw").textContent = ipne.em_linha ? "No nível de cidades parecidas"
+        : falta ? (ipne.espaco_kw != null ? texto(fmt.potencia(ipne.espaco_kw)) : "–")
+        : "Nenhum";
+      el("f-espaco").textContent = ipne.em_linha ? "Nenhuma"
+        : falta ? "cerca de " + texto(fmt.compacto(ipne.espaco))
+        : "Nenhuma (" + texto(fmt.compacto(-ipne.espaco)) + " a mais)";
       el("f-pos").textContent = fmt.numero(ipne.posicao) + "º de " + fmt.numero(ipne.total);
     } else {
       el("f-oport").hidden = true;

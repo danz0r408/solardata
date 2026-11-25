@@ -58,8 +58,8 @@ export default function MapaBrasil({
 
   // escala dos estados sobre o Brasil todo: trocar de região não muda a cor de um estado
   const corUF = useMemo(() => {
-    // mesmo critério do ranking de estados: clientes em potencial por mil domicílios
-    const campo = metrica === "oportunidade" ? "clientes_por_mil_domicilios" : "inst_por_mil_hab";
+    // mesmo critério do ranking de estados: kW de potencial por mil domicílios
+    const campo = metrica === "oportunidade" ? "kw_por_mil_domicilios" : "inst_por_mil_hab";
     const vals = Object.values(estados).map((u) => u[campo]).filter((v) => v != null);
     const min = Math.min(...vals), faixa = Math.max(...vals) - min || 1;
     const r = {};

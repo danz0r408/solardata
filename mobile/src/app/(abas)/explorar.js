@@ -13,15 +13,15 @@ import {
   Aviso, BotaoTexto, Campo, Carregando, Chip, ItemLista, Linha, MaisMenos, PorQueVender, Secao, Segmentado, Tela, Txt, Veredito,
 } from "../../components/ui";
 
-// Estados: mesmo critério do ranking de estados (clientes em potencial por mil domicílios).
+// Estados: mesmo critério do ranking de estados (kW de potencial por mil domicílios).
 // Municípios dentro do estado: nota de oportunidade (0 a 100).
 const METRICAS = {
   oportunidade: {
-    nome: "Clientes em potencial", nomeMun: "Nota de oportunidade",
-    campoUF: "clientes_por_mil_domicilios", campoMun: "ipne",
-    valorUF: (v) => numero(v, 1) + " por mil dom.", valorMun: (v) => numero(v, 0),
-    topo: "Mais clientes por domicílio",
-    legenda: "Clientes em potencial por mil domicílios. O Distrito Federal fica de fora (sem nota).",
+    nome: "Potencial (MW)", nomeMun: "Nota de oportunidade",
+    campoUF: "kw_por_mil_domicilios", campoMun: "ipne",
+    valorUF: (v) => numero(v, 0) + " kW por mil dom.", valorMun: (v) => numero(v, 0),
+    topo: "Mais potencial por domicílio",
+    legenda: "kW de potencial por mil domicílios. O Distrito Federal fica de fora (sem nota).",
     legendaMun: "Nota de oportunidade de cada cidade (0 a 100). Cor mais forte, menos explorada.",
   },
   adocao: {
@@ -54,8 +54,11 @@ function Ficha({ r, metricasML }) {
   const irrNota = "INPE, Atlas Brasileiro de Energia Solar 2017" +
     (r.irradiacao_estimada ? ". Sem medição para este município: média do estado." : ".");
   const alerta = !!(ipne && ipne.discordam);
-  const clientes = !ipne ? "–" : ipne.em_linha ? "No nível de cidades parecidas"
-    : ipne.espaco > 0 ? "cerca de " + texto(compacto(ipne.espaco)) : "Nenhum";
+  const emLinha = !!(ipne && ipne.em_linha);
+  const aInstalar = !ipne ? "–" : emLinha ? "No nível de cidades parecidas"
+    : ipne.espaco > 0 && ipne.espaco_kw > 0 ? texto(potencia(ipne.espaco_kw)) : ipne.espaco > 0 ? "–" : "Nenhum";
+  const faltam = !ipne ? "–" : emLinha ? "No nível de cidades parecidas"
+    : ipne.espaco > 0 ? "cerca de " + texto(compacto(ipne.espaco)) : "Nenhuma";
 
   return (
     <View>
@@ -74,7 +77,8 @@ function Ficha({ r, metricasML }) {
             <View style={{ marginTop: 8 }}>
               <Linha rotulo="Instalações hoje" valor={numero(r.instalacoes)} />
               <Linha rotulo="Cidades parecidas têm" valor={"cerca de " + texto(compacto(ipne.referencia))} />
-              <Linha rotulo="Clientes em potencial" valor={clientes} />
+              <Linha rotulo="Potencial a instalar" valor={aInstalar} />
+              <Linha rotulo="Instalações que faltam" valor={faltam} />
               <Linha rotulo="Posição na nota de oportunidade" valor={numero(ipne.posicao) + "º de " + numero(ipne.total)} ultima />
             </View>
             <Txt variante="legenda" style={{ marginTop: 8 }}>{LEGENDA_NOTA}</Txt>
@@ -322,7 +326,7 @@ export default function Explorar() {
 
           <Segmentado
             opcoes={[
-              { valor: "oportunidade", titulo: dentro ? "Nota de oportunidade" : "Clientes em potencial" },
+              { valor: "oportunidade", titulo: dentro ? "Nota de oportunidade" : "Potencial (MW)" },
               { valor: "adocao", titulo: "Onde já se vende mais" },
             ]}
             valor={metrica}

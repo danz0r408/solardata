@@ -1,11 +1,11 @@
-// Início: oportunidades perto da base e, abaixo, nota de oportunidade, indicadores e evolução da "minha cidade"
+// Início: nota de oportunidade, indicadores e evolução da "minha cidade" e, abaixo, oportunidades perto da base
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { api, ignoravel } from "../../lib/api";
 import { RAIOS, useApp, useCores, useLocais } from "../../lib/estado";
 import { caminho, compacto, iniciais, numero, potencia, rotulo, texto, variacao } from "../../lib/fmt";
-import { COM_RESSALVAS, COMO_LER_NOTA, fonteCurta, MAIS_CLIENTES, semelhantes as textoSemelhantes, semNota } from "../../lib/textos";
+import { COM_RESSALVAS, COMO_LER_NOTA, fonteCurta, MAIS_POTENCIAL, semelhantes as textoSemelhantes, semNota } from "../../lib/textos";
 import { FONTE, RAIO, T } from "../../lib/tema";
 import Grafico from "../../components/Grafico";
 import {
@@ -14,7 +14,7 @@ import {
 
 const OPCOES_RAIO = RAIOS.map((km) => ({ valor: km, titulo: km + " km" }));
 
-// "Oportunidades perto de você": os 5 municípios com mais clientes em potencial no raio da base (ou no estado, ou no Brasil)
+// "Oportunidades perto de você": os 5 municípios com mais potencial a instalar (kW) no raio da base (ou no estado, ou no Brasil)
 function PertoDeVoce({ local, escolhido, raio, aoMudarRaio, aoAbrir }) {
   const router = useRouter();
   const porRaio = escolhido && local.tipo === "municipio";
@@ -40,13 +40,13 @@ function PertoDeVoce({ local, escolhido, raio, aoMudarRaio, aoAbrir }) {
 
   // resposta de outra consulta (troca de base ou de raio): mostra carregando
   const atual = estado.consulta === consulta ? estado : { itens: null, erro: null };
-  const subtitulo = porRaio ? "Cidades com mais clientes em potencial até " + raio + " km de " + rotulo(local) + "."
-    : escolhido && sigla ? "Cidades com mais clientes em potencial em " + local.nome + "."
-      : "Cidades com mais clientes em potencial no Brasil. Defina sua base para ver as de perto.";
+  const subtitulo = porRaio ? "Mais potencial a instalar a até " + raio + " km de " + rotulo(local) + "."
+    : escolhido && sigla ? "Mais potencial a instalar em " + local.nome + "."
+      : "Mais potencial a instalar no Brasil. Defina sua base para ver as de perto.";
   const verRanking = { ordem: "espaco", porte: "0", perto: porRaio ? "1" : "0", uf: !porRaio && escolhido && sigla ? sigla : "" };
 
   return (
-    <Secao titulo={escolhido ? "Oportunidades perto de você" : "Oportunidades no Brasil"} style={{ marginTop: 16 }}>
+    <Secao titulo={escolhido ? "Oportunidades perto de você" : "Oportunidades no Brasil"} style={{ marginTop: 32 }}>
       <Txt variante="fraco">{subtitulo}</Txt>
       {porRaio ? (
         <View style={{ marginTop: 12 }} accessibilityLabel="Raio a partir da base">
@@ -61,14 +61,14 @@ function PertoDeVoce({ local, escolhido, raio, aoMudarRaio, aoAbrir }) {
       {!atual.itens && !atual.erro ? <Carregando texto="Buscando oportunidades…" /> : null}
       {atual.itens && !atual.itens.length ? (
         <Txt variante="fraco" style={{ paddingVertical: 12 }}>
-          {porRaio ? "Nenhuma cidade com clientes em potencial neste raio. Tente um raio maior." : "Nenhuma cidade com clientes em potencial."}
+          {porRaio ? "Nenhuma cidade com potencial a instalar neste raio. Tente um raio maior." : "Nenhuma cidade com potencial a instalar."}
         </Txt>
       ) : null}
       {atual.itens && atual.itens.length ? (
         <View style={{ marginTop: 4 }}>
           <ListaRanking itens={atual.itens} criterio="espaco" ressalvas={COM_RESSALVAS}
             aoAbrir={(m) => aoAbrir({ tipo: "municipio", codigo: m.codigo, nome: m.nome, uf: m.uf })} />
-          <Txt variante="legenda" style={{ marginTop: 8 }}>{MAIS_CLIENTES}</Txt>
+          <Txt variante="legenda" style={{ marginTop: 8 }}>{MAIS_POTENCIAL}</Txt>
         </View>
       ) : null}
       <BotaoTexto titulo="Ver ranking completo →" accessibilityRole="link"
@@ -237,9 +237,7 @@ export default function Inicio() {
 
   return (
     <Tela cabecalho={cabecalho} refScroll={scroll}>
-      <PertoDeVoce local={local} escolhido={escolhido} raio={app.raio} aoMudarRaio={app.defineRaio} aoAbrir={abreNoExplorar} />
-
-      <Txt variante="secao" accessibilityRole="header" style={{ marginTop: 32 }}>
+      <Txt variante="secao" accessibilityRole="header">
         {(escolhido ? "Sua base: " : "Exemplo: ") + rotulo(local)}
       </Txt>
       {!escolhido ? (
@@ -344,9 +342,12 @@ export default function Inicio() {
             </View>
           </Secao>
 
-          <Txt variante="legenda" style={{ marginTop: 24 }}>{fonteCurta(r.referencias)}</Txt>
         </>
       ) : null}
+
+      <PertoDeVoce local={local} escolhido={escolhido} raio={app.raio} aoMudarRaio={app.defineRaio} aoAbrir={abreNoExplorar} />
+
+      {r ? <Txt variante="legenda" style={{ marginTop: 24 }}>{fonteCurta(r.referencias)}</Txt> : null}
     </Tela>
   );
 }

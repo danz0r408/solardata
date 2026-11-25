@@ -283,11 +283,11 @@ export function Separador({ titulo }) {
 }
 
 // Coluna da direita e barra de cada critério de ordenação: uma métrica só, coerente com a ordem
-const COLUNAS = { espaco: "Clientes", oportunidade: "Nota", adocao: "Instaladas" };
+const COLUNAS = { espaco: "Potencial", oportunidade: "Nota", adocao: "Instaladas" };
 export function colunaDe(criterio) { return COLUNAS[criterio] || COLUNAS.espaco; }
 
-// Item de ranking de municípios. criterio: "espaco" (clientes em potencial), "oportunidade" (nota) ou "adocao".
-// max: maior "espaco" da lista, para a barra de clientes ficar proporcional ao primeiro.
+// Item de ranking de municípios. criterio: "espaco" (potencial a instalar, em kW), "oportunidade" (nota) ou "adocao".
+// max: maior "espaco_kw" da lista, para a barra de potencial ficar proporcional ao primeiro.
 export function ItemMunicipio({ m, criterio = "espaco", max, onPress }) {
   const c = useCores();
   const distancia = m.distancia_km != null ? m.distancia_km + " km" : "";
@@ -301,9 +301,9 @@ export function ItemMunicipio({ m, criterio = "espaco", max, onPress }) {
     valor = texto(compacto(m.instalacoes));
     meta = m.potencia_kw != null ? texto(potencia(m.potencia_kw)) + " instalados" : "";
   } else {
-    valor = m.espaco > 0 ? texto(compacto(m.espaco)) : "–";
-    sub = "clientes";
-    barra = m.espaco > 0 && max > 0 ? (m.espaco / max) * 100 : 0;
+    valor = m.espaco_kw > 0 ? texto(potencia(m.espaco_kw)) : "–";
+    sub = m.espaco > 0 ? "≈" + texto(compacto(m.espaco)) + " instalações" : null;
+    barra = m.espaco_kw > 0 && max > 0 ? (m.espaco_kw / max) * 100 : 0;
     meta = m.ipne != null ? "Nota " + m.ipne + (m.nivel ? " · " + m.nivel : "") : "";
   }
   const selos = criterio === "adocao" ? [] : textoSelos(m);
@@ -350,7 +350,7 @@ export function ItemMunicipio({ m, criterio = "espaco", max, onPress }) {
 // Lista de municípios com o separador "Com ressalvas" antes do primeiro duvidoso (quando a API os mandou para o fim)
 export function ListaRanking({ itens, criterio, ressalvas, aoAbrir }) {
   let max = 0;
-  if (criterio === "espaco") for (const m of itens) if (m.espaco > max) max = m.espaco;
+  if (criterio === "espaco") for (const m of itens) if (m.espaco_kw > max) max = m.espaco_kw;
   const primeiroDuvidoso = ressalvas ? itens.findIndex((m) => m.duvidoso) : -1;
   return (
     <View>

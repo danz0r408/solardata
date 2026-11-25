@@ -128,8 +128,10 @@ def manchete_ipne(espaco: float, dif: float, espaco_kw: float | None = None) -> 
     if abs(dif) < EM_LINHA:
         return "No nível de cidades parecidas"
     if espaco > 0:
-        kw = f" (~{potencia_curta(espaco_kw)})" if espaco_kw else ""
-        return f"Cerca de {compacto(espaco)} clientes em potencial{kw}"
+        # foco em potencia: o MW e o numero principal; as instalacoes ficam entre parenteses
+        if espaco_kw:
+            return f"≈{potencia_curta(espaco_kw)} de potencial (cerca de {compacto(espaco)} instalações)"
+        return f"Cerca de {compacto(espaco)} instalações de potencial"
     return f"Já tem {compacto(-espaco)} instalações a mais que cidades parecidas"
 
 
@@ -390,6 +392,7 @@ def resumo_uf(b: Base, u: dict) -> dict:
             "kw": round(u["espaco_kw"]),
             "municipios": u["municipios_com_espaco"],
             "por_mil_domicilios": round(u["espaco"] / u["qtd_domicilios"] * 1000, 1) if u["qtd_domicilios"] else None,
+            "kw_por_mil_domicilios": round(u["espaco_kw"] / u["qtd_domicilios"] * 1000, 1) if u["qtd_domicilios"] else None,
         },
         "referencias": {
             "aneel": u["periodo_referencia"], "ano_completo": u["ano_completo"],
@@ -574,9 +577,11 @@ def ufs(_: dict = Depends(auth.usuario_atual)):
             # media dos municipios ponderada pela populacao: puxada pelas cidades grandes
             "ipne_ponderado": round(u["_ipne_x_pop"] / u["_pop_ipne"], 1) if u.get("_pop_ipne") else None,
             "inst_por_mil_hab": round(u["qtd_instalacoes"] / pop * 1000, 1) if pop else None,
-            # mesmo criterio do ranking de estados "por mil domicilios" (o mapa colore por este)
             "clientes_por_mil_domicilios": round(u["espaco"] / u["qtd_domicilios"] * 1000, 1)
             if u["qtd_domicilios"] and u["espaco"] else None,
+            # mesmo criterio do ranking de estados relativo (o mapa colore por este): kW de potencial por mil domicilios
+            "kw_por_mil_domicilios": round(u["espaco_kw"] / u["qtd_domicilios"] * 1000, 1)
+            if u["qtd_domicilios"] and u["espaco_kw"] else None,
         })
     return itens
 
@@ -677,7 +682,7 @@ def rankings_estados(
 ):
     """Estados pelo espaco para crescer: soma do que falta nos municipios para chegar ao esperado pelo perfil.
 
-    `absoluto` ordena pelo total de instalacoes; `relativo`, por mil domicilios (sem favorecer os estados grandes).
+    `absoluto` ordena pelo potencial total em kW; `relativo`, por kW por mil domicilios (sem favorecer os estados grandes).
     O DF fica de fora: sem IPNE, nao ha espaco estimado.
     """
     b = base()
@@ -694,12 +699,13 @@ def rankings_estados(
             "municipios_com_espaco": u["municipios_com_espaco"],
             "municipios": u["municipios"],
             "por_mil_domicilios": round(u["espaco"] / u["qtd_domicilios"] * 1000, 1) if u["qtd_domicilios"] else None,
-            "manchete": f"Cerca de {compacto(u['espaco'])} clientes em potencial (~{potencia_curta(u['espaco_kw'])})",
+            "kw_por_mil_domicilios": round(u["espaco_kw"] / u["qtd_domicilios"] * 1000, 1) if u["qtd_domicilios"] else None,
+            "manchete": f"≈{potencia_curta(u['espaco_kw'])} de potencial (cerca de {compacto(u['espaco'])} instalações)",
         })
     if ordem == "absoluto":
-        itens.sort(key=lambda i: -i["espaco"])
+        itens.sort(key=lambda i: -i["espaco_kw"])
     else:
-        itens.sort(key=lambda i: -(i["por_mil_domicilios"] or 0))
+        itens.sort(key=lambda i: -(i["kw_por_mil_domicilios"] or 0))
     for pos, i in enumerate(itens, 1):
         i["posicao"] = pos
     return itens[:limite]

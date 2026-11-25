@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { api, ignoravel, URL_BASE } from "../../lib/api";
 import { useApp, useCores } from "../../lib/estado";
 import { dataCurta, iniciais, numero } from "../../lib/fmt";
-import { RESSALVA } from "../../lib/textos";
+import { INSTALACOES_QUE_FALTAM, POTENCIAL_A_INSTALAR, RESSALVA } from "../../lib/textos";
 import { FONTE, T } from "../../lib/tema";
 import { Aviso, Botao, Campo, Cartao, Secao, Segmentado, Tela, Txt } from "../../components/ui";
 
@@ -134,10 +134,11 @@ export default function Perfil() {
             ["cidades parecidas", true], [": mesma renda, PIB, população, densidade, domicílios e sol, no mesmo estado. A referência vem de um modelo estatístico."]]} />
           <P partes={[["Vai de 0 a 100. Perto de 100, a cidade é "], ["muito pouco explorada", true],
             [": tem bem menos instalações que cidades parecidas. Perto de 0, é muito bem explorada."]]} />
-          <P partes={[["Clientes em potencial", true], [": quantas instalações faltam para a cidade chegar ao nível de cidades parecidas."]]} />
+          <P partes={[[POTENCIAL_A_INSTALAR[0], true], [POTENCIAL_A_INSTALAR[1]]]} />
+          <P partes={[[INSTALACOES_QUE_FALTAM[0], true], [INSTALACOES_QUE_FALTAM[1]]]} />
           <P partes={[["Ver cidades parecidas", true], [" (no Início) lista as cidades do Brasil com perfil mais próximo, só para comparar. Elas não entram no cálculo da nota."]]} />
           <P partes={[[RESSALVA + " Tarifa, distribuidora e moradores em prédio também pesam. Por isso o app mostra um alerta quando muitos moram em prédio ou o mercado é pequeno."]]} />
-          <P partes={[["Segundo modelo (potência)", true], [" (aba Explorar): um modelo de Machine Learning (Random Forest) estima a potência em MW que a cidade comportaria. Quando ele e a nota apontam clientes em potencial, a cidade aparece como "],
+          <P partes={[["Segundo modelo (potência)", true], [" (aba Explorar): um modelo de Machine Learning (Random Forest) estima a potência em MW que a cidade comportaria. Quando ele e a nota apontam potencial a instalar, a cidade aparece como "],
             ["Confirmado por 2 modelos", true], ["; quando discordam, com alerta. Acima de 1 milhão de habitantes, ele é menos confiável."]]} />
           {modelo.ipne ? <Txt variante="legenda" style={{ marginTop: 12 }}>{modelo.ipne}</Txt> : null}
           {modelo.ml ? <Txt variante="legenda" style={{ marginTop: 6 }}>{modelo.ml}</Txt> : null}

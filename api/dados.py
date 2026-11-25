@@ -224,7 +224,8 @@ class Base:
                 u["espaco_kw"] += m["_espaco_kw"] or 0
                 u["municipios_com_espaco"] += 1
         espaco = sorted((m for m in resumo if m["_espaco"] and m["_espaco"] > 0 and m["ipne"] is not None),
-                        key=lambda m: (-m["_espaco"], m["nom_municipio"]))
+                        # foco em potencia (decisao do grupo, 19/11): ordena pelo potencial em kW
+                        key=lambda m: (-(m["_espaco_kw"] or 0), -m["_espaco"], m["nom_municipio"]))
 
         oportunidade = sorted((m for m in resumo if m["rank_ipne"] is not None), key=lambda m: m["rank_ipne"])
         adocao = sorted(resumo, key=lambda m: (-m["qtd_instalacoes"], m["nom_municipio"]))
