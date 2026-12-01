@@ -293,9 +293,8 @@ def argumentos(b: Base, m: dict, crescimento_pct: float | None, ano: int) -> lis
     if (m.get("_espaco") or 0) <= 0 or m["diferenca_pct"] is None or m["diferenca_pct"] > -EM_LINHA:
         return []
     tem_espaco = True
+    # a confirmacao pelos dois modelos tem bloco proprio na ficha (veredito_modelos): nao entra aqui
     candidatos = []
-    if concordam(b, m):
-        candidatos.append(("modelos", "Confirmado por 2 modelos"))
 
     proprio = m.get("inst_por_mil_domicilios")
     if proprio and tem_espaco:
@@ -554,10 +553,21 @@ def busca(
 
 
 @app.get("/api/municipios/{codigo}", tags=["dados"])
-def municipio(codigo: int, _: dict = Depends(auth.usuario_atual)):
+def municipio(
+    codigo: int,
+    base_mun: int | None = Query(None, alias="base", description="Codigo IBGE da cidade-base: devolve a distancia ate ela"),
+    _: dict = Depends(auth.usuario_atual),
+):
     """Indicadores, IPNE e referencias de um municipio (codigo IBGE de 7 digitos)."""
     b = base()
-    return resumo_municipio(b, _municipio(b, codigo))
+    m = _municipio(b, codigo)
+    r = resumo_municipio(b, m)
+    # distancia em linha reta ate a base (a mesma do ranking por raio); sem base ou sem coordenadas, None
+    r["distancia_km"] = None
+    c = b.municipios.get(base_mun) if base_mun is not None else None
+    if c and c.get("latitude") is not None and m.get("latitude") is not None:
+        r["distancia_km"] = round(distancia_km(c["latitude"], c["longitude"], m["latitude"], m["longitude"]))
+    return r
 
 
 @app.get("/api/municipios/{codigo}/historico", tags=["dados"])
@@ -659,6 +669,7 @@ def rankings(
     base_mun: int | None = Query(None, alias="base", description="Codigo IBGE da cidade-base para o filtro por raio"),
     raio_km: int = Query(100, ge=10, le=1000),
     so_concordam: bool = Query(False, alias="concordam", description="So municipios onde IPNE e ML apontam espaco"),
+    sem_base: bool = Query(False, description="Com `base`: deixa a propria cidade-base fora da lista"),
     todas: bool = Query(False, description="Em 'espaco': nao manda para o fim as cidades com muitos predios ou modelos em desacordo"),
     limite: int = Query(5, ge=1, le=100),
     _: dict = Depends(auth.usuario_atual),
@@ -689,6 +700,8 @@ def rankings(
         if sigla and m["sig_uf"] != sigla:
             continue
         if (m["populacao"] or 0) < pop_min:
+            continue
+        if sem_base and m["cod_municipio_ibge"] == base_mun:
             continue
         dist = None
         if centro:
