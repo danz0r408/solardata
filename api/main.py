@@ -209,15 +209,46 @@ def bloco_ml(b: Base, m: dict) -> dict | None:
     }
 
 
-def concordam(b: Base, m: dict) -> bool:
-    """IPNE e Machine Learning apontam espaco para crescer (fora das cidades onde o ML nao e confiavel)."""
-    if m["ipne"] is None or not m.get("_espaco") or m["_espaco"] <= 0 or m["diferenca_pct"] > -EM_LINHA:
-        return False
-    if (m["populacao"] or 0) >= POPULACAO_LIMITE_ML:
-        return False
+# Para o selo, o ML precisa ver pelo menos esta fracao do potencial (MW) que o IPNE ve.
+# So o sinal nao basta: Piracicaba tinha 47,9 MW pelo IPNE e 2,1 MW pelo ML e levava o selo
+# (decisao do grupo, 01/12/2026). Com 25%: 1.777 cidades confirmadas (antes 1.911).
+FRACAO_MIN_ML = 0.25
+
+
+def _ml_falta_mw(b: Base, m: dict) -> float | None:
+    """Potencia que falta segundo o ML (estimada - instalada), ou None sem estimativa."""
     r = b.ml.get(m["cod_municipio_ibge"])
-    return bool(r and r["potencia_esperada_ml_mw"] is not None
-                and r["potencia_esperada_ml_mw"] > r["potencia_instalada_mw"])
+    if not r or r["potencia_esperada_ml_mw"] is None:
+        return None
+    return r["potencia_esperada_ml_mw"] - r["potencia_instalada_mw"]
+
+
+def _ipne_ve_espaco(m: dict) -> bool:
+    return not (m["ipne"] is None or not m.get("_espaco") or m["_espaco"] <= 0 or m["diferenca_pct"] > -EM_LINHA)
+
+
+def _ipne_falta_mw(m: dict) -> float | None:
+    return None if m.get("_espaco_kw") is None else m["_espaco_kw"] / 1000
+
+
+def concordam(b: Base, m: dict) -> bool:
+    """IPNE e ML apontam espaco para crescer, e o ML ve pelo menos FRACAO_MIN_ML do potencial do IPNE
+    (fora das cidades onde o ML nao e confiavel)."""
+    if not _ipne_ve_espaco(m) or (m["populacao"] or 0) >= POPULACAO_LIMITE_ML:
+        return False
+    ml_falta = _ml_falta_mw(b, m)
+    if ml_falta is None or ml_falta <= 0:
+        return False
+    ipne_falta = _ipne_falta_mw(m)
+    return ipne_falta is None or ml_falta >= FRACAO_MIN_ML * ipne_falta
+
+
+def ml_ve_menos(b: Base, m: dict) -> bool:
+    """Os dois veem espaco, mas o ML ve bem menos que o IPNE: sem selo e sem alerta, so a frase na ficha."""
+    if not _ipne_ve_espaco(m) or (m["populacao"] or 0) >= POPULACAO_LIMITE_ML:
+        return False
+    ml_falta = _ml_falta_mw(b, m)
+    return ml_falta is not None and ml_falta > 0 and not concordam(b, m)
 
 
 def discordam(b: Base, m: dict) -> bool:
@@ -242,6 +273,9 @@ def veredito_modelos(b: Base, m: dict) -> str | None:
         return "Confirmado por 2 modelos: os dois apontam clientes em potencial."
     if discordam(b, m):
         return "Os modelos discordam: o segundo modelo acha que a cidade já passou do potencial. Trate com cautela."
+    if ml_ve_menos(b, m):
+        return (f"Os dois modelos veem espaço, mas o segundo vê bem menos: "
+                f"{potencia_curta(_ml_falta_mw(b, m) * 1000)}, contra {potencia_curta(_ipne_falta_mw(m) * 1000)} pela nota.")
     r = b.ml.get(m["cod_municipio_ibge"])
     if r and (m["populacao"] or 0) >= POPULACAO_LIMITE_ML:
         return "O segundo modelo não é confiável para cidades acima de 1 milhão de habitantes. Vale a nota de oportunidade."
