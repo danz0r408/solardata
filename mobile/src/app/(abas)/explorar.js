@@ -1,7 +1,7 @@
 // Explorar: a ficha única de um município ou estado (a mesma que o Início, os Rankings e as semelhantes abrem)
 // e, para descobrir, busca, recentes e mapa. Com uma ficha aberta, ela vem primeiro e o mapa fica recolhido.
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { api, estatico, ignoravel } from "../../lib/api";
@@ -180,7 +180,8 @@ function Fechar({ cor }) {
   );
 }
 
-function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, aoFechar, aoAbrir }) {
+// memo: digitar no filtro de municípios ou mexer no mapa não redesenha a ficha (com o gráfico) a cada tecla
+const Ficha = memo(function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, aoFechar, aoAbrir }) {
   const c = useCores();
   const router = useRouter();
   const [ajuda, setAjuda] = useState(false);
@@ -365,7 +366,7 @@ function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, aoFechar, aoAbrir }
       <Txt variante="legenda" style={{ marginTop: 20 }}>{RESSALVA + " " + rotulo(r) + " · " + fonteCurta(r.referencias)}</Txt>
     </View>
   );
-}
+});
 
 // ---------- Tela ----------
 
@@ -421,6 +422,8 @@ export default function Explorar() {
     ? "?base=" + encodeURIComponent(local.codigo) : "";
   useEffect(() => {
     if (!explorar) return undefined; // sem ficha (fechada ou local inválido): o aviso de erro, se houver, continua
+    // "Tornar minha base": os dados são os mesmos e a distância some; não busca de novo (nem pisca a ficha)
+    if (!comBase && ficha.r && mesmo(ficha.r, explorar) && escolhido && mesmo(local, explorar)) return undefined;
     const controle = new AbortController();
     const opcoes = { signal: controle.signal };
     const rota = caminho(explorar);
@@ -536,6 +539,8 @@ export default function Explorar() {
   const regiaoNome = (REGIOES.find((x) => x.valor === regiao) || REGIOES[0]).titulo;
   const nomeDentro = dentro && estados[dentro] ? estados[dentro].nome : dentro;
   const r = ficha.r && explorar && ficha.r.tipo === ex.tipo && String(ficha.r.codigo) === String(ex.codigo) ? ficha.r : null;
+  const tornaBase = useCallback(() => { if (r) app.escolheLocal(r); }, [app, r]);
+  const fechaFicha = useCallback(() => { app.fechaExplorar(); setFicha({ r: null, serie: null, erro: null }); }, [app]);
   const mostraMapa = !explorar || mapaAberto;
 
   return (
@@ -550,8 +555,7 @@ export default function Explorar() {
         {explorar && !r && !ficha.erro ? <Carregando texto={"Carregando " + rotulo(explorar) + "…"} /> : null}
         {r ? (
           <Ficha r={r} serie={ficha.serie} metricasML={metricasML} ehBase={escolhido && mesmo(local, r)}
-            aoTornarBase={() => app.escolheLocal(r)} aoFechar={() => { app.fechaExplorar(); setFicha({ r: null, serie: null, erro: null }); }}
-            aoAbrir={escolhe} />
+            aoTornarBase={tornaBase} aoFechar={fechaFicha} aoAbrir={escolhe} />
         ) : null}
       </View>
 
