@@ -1,4 +1,4 @@
-// Escolher a "minha cidade" do Início: busca, recentes e as maiores cidades (a base é onde a empresa está).
+// Escolher a "sua base" do Início: busca, recentes e as maiores cidades (a base é onde a empresa está).
 // Logo depois do cadastro (?primeira=1) abre como "Onde fica sua base?", com a opção de pular.
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -35,7 +35,7 @@ export default function EscolherLocal() {
 
   const cabecalho = (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 12 }}>
-      <Txt variante="secao" accessibilityRole="header">{primeiraVez ? "Onde fica sua base?" : "Escolher local"}</Txt>
+      <Txt variante="secao" accessibilityRole="header">{primeiraVez ? "Onde fica sua base?" : "Escolher sua base"}</Txt>
       <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel={primeiraVez ? "Pular" : "Fechar"}>
         <Txt variante="link">{primeiraVez ? "Pular" : "Fechar"}</Txt>
       </Pressable>

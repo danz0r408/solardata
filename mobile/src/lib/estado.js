@@ -1,4 +1,4 @@
-// Estado do app: sessão, "minha cidade" (Início), local aberto no Explorar, recentes e tema.
+// Estado do app: sessão, "sua base" (Início), ficha aberta no Explorar, recentes e tema.
 // Tudo fica salvo no aparelho e é lido uma vez, quando o app abre.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useColorScheme } from "react-native";
@@ -67,14 +67,15 @@ export function ProvedorApp({ children }) {
       entra: (dados) => { defineToken(dados.token); muda({ token: dados.token, usuario: dados.usuario }); },
       sai,
       atualizaUsuario: (u) => muda({ usuario: u }),
-      // "minha cidade" do Início: só muda quando o usuário troca o local no topo do Início
+      // "sua base": muda no topo do Início ou com "Tornar minha base" na ficha
       escolheLocal: (l) => { const i = item(l); muda({ local: i, recentes: comRecente(i) }); },
-      // local aberto no Explorar: independente da "minha cidade"
-      // pedidoExplorar conta as escolhas desta sessão: o Explorar rola até a ficha (ou o mapa) a cada nova escolha
-      escolheExplorar: (l) => {
+      // ficha aberta no Explorar (a única ficha do app). pedidoExplorar conta as aberturas desta sessão:
+      // a cada uma o Explorar volta ao topo, onde a ficha fica. doMapa: aberta pelo mapa (o mapa continua aberto).
+      escolheExplorar: (l, doMapa = false) => {
         const i = item(l);
-        muda({ explorar: i, recentes: comRecente(i), pedidoExplorar: atual.current.pedidoExplorar + 1 });
+        muda({ explorar: i, recentes: comRecente(i), pedidoExplorar: atual.current.pedidoExplorar + 1, explorarDoMapa: doMapa });
       },
+      fechaExplorar: () => muda({ explorar: null }),
       defineTema: (t) => muda({ tema: t }),
       defineRaio: (km) => muda({ raio: km }),
     };
@@ -86,11 +87,11 @@ export function ProvedorApp({ children }) {
 
 export function useApp() { return useContext(Contexto); }
 
-// Local do Início e do Explorar com o padrão (Campinas) quando o usuário ainda não escolheu
+// Base do Início (Campinas como padrão quando ainda não escolhida) e a ficha aberta no Explorar (null = nenhuma)
 export function useLocais() {
   const app = useApp();
   const local = app.local || LOCAL_PADRAO;
-  return { local, explorar: app.explorar || local, escolhido: app.local !== null };
+  return { local, explorar: app.explorar || null, escolhido: app.local !== null };
 }
 
 // Paleta do tema atual: segue o sistema, a menos que o usuário fixe claro/escuro no Perfil

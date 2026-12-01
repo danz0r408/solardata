@@ -7,14 +7,14 @@ export const CORES = {
     bg: "#F7FBFA", surface: "#FCFEFE", ink: "#131F22", muted: "#5B6568", faint: "#8C9496",
     line: "#DFE4E5", track: "#E9EEEE", petrol: "#005657", petrolStrong: "#004546",
     amber: "#ED9E20", danger: "#A13124", dangerBg: "#FFEBE6", bar: "#C8D3D4",
-    onPetrol: "#FCFEFE",
+    onPetrol: "#FCFEFE", petrolBg: "#DEEAEA",
   },
   escuro: {
     escuro: true,
     bg: "#0D1416", surface: "#131C1F", ink: "#E7ECED", muted: "#A3ADAF", faint: "#788284",
     line: "#273031", track: "#20282A", petrol: "#5EBDBC", petrolStrong: "#77CFCF",
     amber: "#F5A939", danger: "#EF806F", dangerBg: "#3B1C17", bar: "#314042",
-    onPetrol: "#0D1416",
+    onPetrol: "#0D1416", petrolBg: "#1C2F32",
   },
 };
 

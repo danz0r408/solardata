@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import { useCores } from "../lib/estado";
 import { compacto, potencia, texto } from "../lib/fmt";
 import { FONTE, GUTTER, RAIO, T } from "../lib/tema";
@@ -365,29 +365,42 @@ export function ListaRanking({ itens, criterio, ressalvas, aoAbrir }) {
   );
 }
 
-// Frase única sobre os dois modelos (vem pronta da API). Em desacordo, estilo de alerta.
-export function Veredito({ texto, alerta, style }) {
+// Frase única sobre os dois modelos (vem pronta da API), uma vez só na ficha.
+// Fundo tingido com ícone, sem faixa lateral. tom: "confirmado" (petróleo), "alerta" (modelos discordam) ou "neutro".
+export function Veredito({ texto, tom = "neutro", style }) {
   const c = useCores();
   if (!texto) return null;
+  const alerta = tom === "alerta";
+  const fundo = alerta ? c.dangerBg : tom === "confirmado" ? c.petrolBg : c.track;
+  const corIcone = alerta ? c.danger : tom === "confirmado" ? c.petrol : c.muted;
   return (
     <View style={[{
-      backgroundColor: alerta ? c.dangerBg : c.track, borderLeftWidth: 3, borderLeftColor: alerta ? c.danger : c.petrol,
-      borderRadius: RAIO, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12,
+      flexDirection: "row", gap: 10, alignItems: "flex-start",
+      backgroundColor: fundo, borderRadius: RAIO, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12,
     }, style]} accessibilityRole={alerta ? "alert" : undefined}>
-      <Txt style={{ fontFamily: FONTE.media, fontSize: T.sm, lineHeight: 20, color: alerta ? c.danger : c.ink }}>{texto}</Txt>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={corIcone} strokeWidth={1.75}
+        strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: 1 }}>
+        {tom === "confirmado" ? <><Path d="M8 12.5l2.5 2.5L16 9.5" /><Circle cx={12} cy={12} r={9} /></>
+          : alerta ? <><Path d="M12 4 2.8 19.5h18.4z" /><Path d="M12 10v4M12 17h.01" /></>
+            : <><Circle cx={12} cy={12} r={9} /><Path d="M12 11v5M12 8h.01" /></>}
+      </Svg>
+      <Txt style={{ flex: 1, fontFamily: FONTE.media, fontSize: T.sm, lineHeight: 20, color: alerta ? c.danger : c.ink }}>{texto}</Txt>
     </View>
   );
 }
 
 // "Por que vender aqui": argumentos prontos da API, um por linha. Sem argumentos, não aparece.
+// A confirmação pelos dois modelos tem bloco próprio na ficha: não se repete aqui (API antiga ainda manda).
+export function semSeloModelos(argumentos) { return (argumentos || []).filter((a) => a.tipo !== "modelos"); }
+
 export function PorQueVender({ argumentos, style }) {
   const c = useCores();
-  if (!argumentos || !argumentos.length) return null;
+  const itens = semSeloModelos(argumentos);
+  if (!itens.length) return null;
   return (
     <View style={style}>
-      <Txt variante="forte" accessibilityRole="header">Por que vender aqui</Txt>
-      <View style={{ marginTop: 6, gap: 6 }}>
-        {argumentos.map((a, i) => (
+      <View style={{ gap: 6 }}>
+        {itens.map((a, i) => (
           <View key={a.tipo + i} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.amber, marginTop: 9 }} />
             <Txt variante="fraco" style={{ flex: 1, color: c.ink }}>{a.texto}</Txt>

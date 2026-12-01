@@ -1,5 +1,6 @@
 // Textos explicativos, no mesmo vocabulário do site: potencial a instalar (MW), cidades parecidas, nota de oportunidade.
 // Manchete, nível, contexto, argumentos e veredito de cada município vêm prontos da API.
+import { numero, potencia, texto } from "./fmt";
 
 export const CIDADES_PARECIDAS =
   "Cidades parecidas: o que o modelo espera para uma cidade com essa renda, PIB, população, domicílios e sol, no mesmo estado.";
@@ -33,6 +34,35 @@ export const BOAS_VINDAS = {
   titulo: "Boas-vindas ao SolarData",
   texto: "Veja as cidades perto de você com mais potência solar a instalar e saiba onde procurar clientes. Comece pela cidade de onde você atende.",
   botao: "Escolha sua cidade para começar",
+};
+
+// Linha-resumo da base no Início (a mesma do site): "São Carlos · nota 92 · ≈48,9 MW a instalar"
+export function resumoBase(r) {
+  const partes = [r.nome];
+  if (r.tipo === "uf") {
+    if (r.espaco && r.espaco.kw > 0) {
+      partes.push("≈" + texto(potencia(r.espaco.kw)) + " a instalar em " + numero(r.espaco.municipios) + " cidades");
+    }
+    return partes.join(" · ");
+  }
+  const ipne = r.ipne;
+  if (!ipne) return partes.concat("sem nota").join(" · ");
+  partes.push("nota " + ipne.score);
+  partes.push(ipne.em_linha ? "no nível de cidades parecidas"
+    : ipne.espaco > 0 && ipne.espaco_kw > 0 ? "≈" + texto(potencia(ipne.espaco_kw)) + " a instalar"
+      : "sem potencial a instalar");
+  return partes.join(" · ");
+}
+
+// Ficha, bloco "Confirmação por Machine Learning" (mesmos rótulos do site, SD.textos.ml)
+export const ML = {
+  titulo: "Confirmação por Machine Learning",
+  pelaNota: "Pela nota",
+  peloML: (algoritmo) => "Pelo Machine Learning (" + (algoritmo || "Random Forest") + ")",
+  aInstalar: "a instalar",
+  semModeloUF: "O Machine Learning estima por cidade. Escolha uma cidade do estado para ver a estimativa.",
+  semModelo: "Sem estimativa do Machine Learning para esta cidade.",
+  poucoConfiavel: "Menos confiável acima de 1 milhão de habitantes: o modelo tende a subestimar as maiores cidades.",
 };
 
 // Média das 5.549 sedes municipais com dado no INPE (a mesma do site)
