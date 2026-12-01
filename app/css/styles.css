@@ -435,6 +435,12 @@ a { color: inherit; }
 
 .section__title { font-size: var(--t-md); font-weight: 600; }
 
+/* Início sem cidade-base: boas-vindas no lugar da ficha */
+.boas-vindas { padding-top: 32px; }
+.boas-vindas__titulo { font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.01em; }
+.boas-vindas__texto { margin-top: 8px; color: var(--muted); }
+.boas-vindas .button { margin-top: 24px; }
+
 /* ---------- IPNE ---------- */
 
 .ipne__label { font-size: var(--t-sm); color: var(--muted); }

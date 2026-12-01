@@ -28,6 +28,13 @@ export function semNota(r) {
   return "Sem nota: ela compara cada cidade com outras do mesmo estado, e o Distrito Federal tem uma só.";
 }
 
+// Início sem cidade-base escolhida (mesmo texto do site, app/inicio.html)
+export const BOAS_VINDAS = {
+  titulo: "Boas-vindas ao SolarData",
+  texto: "Veja as cidades perto de você com mais potência solar a instalar e saiba onde procurar clientes. Comece pela cidade de onde você atende.",
+  botao: "Escolha sua cidade para começar",
+};
+
 // Média das 5.549 sedes municipais com dado no INPE (a mesma do site)
 export const IRRADIACAO_MEDIA_BRASIL = 5.04;
 

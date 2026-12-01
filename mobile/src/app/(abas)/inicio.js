@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { api, ignoravel } from "../../lib/api";
 import { RAIOS, useApp, useCores, useLocais } from "../../lib/estado";
 import { caminho, compacto, iniciais, numero, potencia, rotulo, texto, variacao } from "../../lib/fmt";
-import { COM_RESSALVAS, COMO_LER_NOTA, fonteCurta, MAIS_POTENCIAL, semelhantes as textoSemelhantes, semNota } from "../../lib/textos";
+import { BOAS_VINDAS, COM_RESSALVAS, COMO_LER_NOTA, fonteCurta, MAIS_POTENCIAL, semelhantes as textoSemelhantes, semNota } from "../../lib/textos";
 import { FONTE, RAIO, T } from "../../lib/tema";
 import Grafico from "../../components/Grafico";
 import {
@@ -186,6 +186,7 @@ export default function Inicio() {
   const scroll = useRef(null);
 
   useEffect(() => {
+    if (!escolhido) return undefined; // sem cidade-base: boas-vindas, nada a buscar
     const controle = new AbortController();
     const opcoes = { signal: controle.signal };
     setErro(null);
@@ -200,12 +201,35 @@ export default function Inicio() {
         setErro(e.status === 404 ? "Local não encontrado. Toque no nome no topo para escolher outro." : e.message);
       });
     return () => controle.abort();
-  }, [local.tipo, local.codigo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [escolhido, local.tipo, local.codigo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abreNoExplorar = (l) => { app.escolheExplorar(l); router.navigate("/explorar"); };
   // os dados na tela são do local atual? (troca de local: mostra carregando em vez dos números antigos)
   const r = dados && String(dados.r.codigo) === String(local.codigo) && dados.r.tipo === local.tipo ? dados.r : null;
   const ipne = r && r.ipne;
+
+  const avatar = (
+    <Pressable onPress={() => router.navigate("/perfil")} accessibilityRole="button" accessibilityLabel="Perfil"
+      style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.track, alignItems: "center", justifyContent: "center" }}>
+      <Txt style={{ fontFamily: FONTE.forte, fontSize: T.sm }}>{iniciais(app.usuario && app.usuario.nome)}</Txt>
+    </Pressable>
+  );
+
+  // Sem cidade-base escolhida: boas-vindas no lugar da ficha e das oportunidades
+  if (!escolhido) {
+    return (
+      <Tela cabecalho={
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 20, paddingVertical: 12 }}>
+          <Txt variante="titulo" accessibilityRole="header">Início</Txt>
+          {avatar}
+        </View>
+      }>
+        <Txt variante="secao" accessibilityRole="header" style={{ marginTop: 16 }}>{BOAS_VINDAS.titulo}</Txt>
+        <Txt style={{ color: c.muted, marginTop: 8 }}>{BOAS_VINDAS.texto}</Txt>
+        <Botao titulo={BOAS_VINDAS.botao} onPress={() => router.push("/escolher-local")} style={{ marginTop: 24 }} />
+      </Tela>
+    );
+  }
 
   const cabecalho = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 12 }}>
@@ -224,10 +248,7 @@ export default function Inicio() {
           <Seta cor={c.petrol} tamanho={18} />
         </View>
       </Pressable>
-      <Pressable onPress={() => router.navigate("/perfil")} accessibilityRole="button" accessibilityLabel="Perfil"
-        style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.track, alignItems: "center", justifyContent: "center" }}>
-        <Txt style={{ fontFamily: FONTE.forte, fontSize: T.sm }}>{iniciais(app.usuario && app.usuario.nome)}</Txt>
-      </Pressable>
+      {avatar}
     </View>
   );
 
@@ -237,18 +258,7 @@ export default function Inicio() {
 
   return (
     <Tela cabecalho={cabecalho} refScroll={scroll}>
-      <Txt variante="secao" accessibilityRole="header">
-        {(escolhido ? "Sua base: " : "Exemplo: ") + rotulo(local)}
-      </Txt>
-      {!escolhido ? (
-        <Pressable onPress={() => router.push("/escolher-local")} accessibilityRole="button">
-          <Aviso>
-            {"Mostrando Campinas como exemplo. "}
-            <Txt variante="link">Escolha seu município</Txt>
-            {" para ver os dados dele."}
-          </Aviso>
-        </Pressable>
-      ) : null}
+      <Txt variante="secao" accessibilityRole="header">{"Sua base: " + rotulo(local)}</Txt>
 
       {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
       {!r && !erro ? <Carregando texto="Conectando aos dados…" /> : null}

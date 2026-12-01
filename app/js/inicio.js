@@ -17,15 +17,37 @@
     el("place").setAttribute("aria-label", "Trocar local. Atual: " + SD.local.rotulo(l));
   }
 
+  // Depois da escolha: se ela veio das boas-vindas (botão agora oculto), o foco vai para o nome da cidade no topo
+  function aoEscolher() {
+    var deBoasVindas = !el("boas-vindas").hidden;
+    // a escolha da pessoa vence um link direto que ainda estava carregando
+    if (doLink) {
+      doLink = null;
+      history.replaceState(null, "", "inicio.html");
+    }
+    carrega();
+    if (deBoasVindas) el("place").focus();
+  }
+
   function trocaLocal() {
-    SD.abreSeletor(function () {
-      el("dica").hidden = true;
-      carrega();
-    });
+    SD.abreSeletor(aoEscolher);
+  }
+
+  // Sem cidade-base escolhida: boas-vindas no lugar da ficha e das oportunidades
+  function boasVindas(ativo) {
+    el("boas-vindas").hidden = !ativo;
+    el("conteudo").hidden = ativo;
+    el("perto").hidden = ativo;
+    el("place").hidden = ativo;
+    el("titulo-inicio").hidden = !ativo;
+    if (ativo) {
+      el("fonte").textContent = "";
+      document.title = "Início · SolarData";
+    }
   }
 
   el("place").addEventListener("click", trocaLocal);
-  el("dica-trocar").addEventListener("click", trocaLocal);
+  el("boas-vindas-escolher").addEventListener("click", trocaLocal);
   el("perto-definir").addEventListener("click", trocaLocal);
 
   // ---------- Oportunidades perto de você ----------
@@ -316,11 +338,10 @@
     : params.get("uf") ? { tipo: "uf", codigo: params.get("uf").toUpperCase(), nome: "Carregando", uf: params.get("uf").toUpperCase() }
     : null;
 
-  // Primeira visita: deixa claro que Campinas é só um exemplo e que dá para trocar
-  if (!SD.local.escolhido() && !doLink) el("dica").hidden = false;
-
   function carrega() {
-    var local = doLink || SD.local.atual();
+    var local = doLink || (SD.local.escolhido() ? SD.local.atual() : null);
+    boasVindas(!local);
+    if (!local) return;
     mostraLocal(local);
     // com link direto, a lista espera o link virar a base escolhida
     if (!doLink) carregaPerto();
@@ -339,7 +360,6 @@
           // o link vira a escolha atual; a URL volta a ser limpa
           SD.local.escolhe({ tipo: r.tipo, codigo: r.codigo, nome: r.nome, uf: r.uf });
           mostraLocal(SD.local.atual());
-          el("dica").hidden = true;
           history.replaceState(null, "", "inicio.html");
           doLink = null;
           carregaPerto();
@@ -352,28 +372,37 @@
       })
       .catch(function (e) {
         if (e.name === "AbortError") return;
-        if (doLink) carregaPerto();  // link inválido: a lista segue a base que já estava escolhida
+        if (doLink && e.status === 404) {
+          // link inválido: descarta o link e volta à base escolhida; sem base, volta às boas-vindas.
+          // Outros erros (rede, API iniciando) mantêm o link para que recarregar tente de novo.
+          doLink = null;
+          history.replaceState(null, "", "inicio.html");
+          if (SD.local.escolhido()) carrega();
+          else boasVindas(true);
+        }
         el("erro").hidden = false;
         el("erro").textContent = e.status === 404
-          ? "Local não encontrado. Toque no nome no topo para escolher outro."
+          ? "Local não encontrado. " + (el("place").hidden ? "Escolha sua cidade abaixo." : "Toque no nome no topo para escolher outro.")
           : e.message;
       });
   }
 
   carrega();
 
-  // Logo após o cadastro (inicio.html?base=1): pergunta a base. Fechar = pular; a dica continua na tela.
+  // Logo após o cadastro (inicio.html?base=1): pergunta a base. Fechar = pular; as boas-vindas continuam na tela.
   if (params.get("base") === "1") {
     history.replaceState(null, "", "inicio.html");
     if (!SD.local.escolhido()) {
-      SD.abreSeletor(function () {
-        el("dica").hidden = true;
-        carrega();
-      }, {
+      SD.abreSeletor(aoEscolher, {
         titulo: "Onde fica sua base?",
         texto: "Mostramos as cidades com mais potencial a instalar perto dela.",
         pular: true
       });
+      // pulou (ou Esc): o foco volta ao botão das boas-vindas em vez de se perder no body
+      var dlg = document.querySelector("dialog.picker");
+      if (dlg) dlg.addEventListener("close", function () {
+        if (!el("boas-vindas").hidden) el("boas-vindas-escolher").focus();
+      }, { once: true });
     }
   }
 })();
