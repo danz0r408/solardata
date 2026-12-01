@@ -32,7 +32,9 @@
   // vindo da busca ou dos recentes, ele recolhe e a ficha fica no topo.
   function abreFicha(l, origem) {
     if (origem !== "mapa") descobrir.open = false;
-    history.pushState(null, "", SD.explorar.link(l));
+    // abrir de novo a ficha que já está aberta não empilha outra entrada no Voltar
+    if (aberto && SD.local.mesmo(aberto, l)) history.replaceState(null, "", SD.explorar.link(l));
+    else history.pushState(null, "", SD.explorar.link(l));
     carrega(l, true);
   }
 
@@ -487,7 +489,8 @@
   }
 
   el("ficha-base").addEventListener("click", function () {
-    if (!aberto) return;
+    // enquanto a ficha carrega, o local ainda não tem nome: não grava uma base sem nome
+    if (!aberto || !aberto.nome) return;
     SD.local.escolhe(aberto);
     el("ficha-dist").hidden = false;
     el("ficha-dist").textContent = "Sua base";
@@ -789,6 +792,9 @@
     ficha.setAttribute("aria-busy", "true");
     el("erro").hidden = true;
     el("ficha-titulo").textContent = alvo.nome ? SD.local.rotulo(alvo) : "Carregando…";
+    // distância e "Tornar minha base" só voltam quando a ficha nova chegar
+    el("ficha-base").hidden = true;
+    el("ficha-dist").hidden = true;
     if (rolar) rolaParaFicha();
 
     // distância até a base (só entre municípios diferentes)
