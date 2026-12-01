@@ -1,5 +1,6 @@
-/* Explorar: busca única de cidade/estado, mapa (estados e, dentro de um estado, municípios) e ficha completa.
-   O local aberto aqui é independente da "minha cidade" do Início (SD.explorar x SD.local). */
+/* Explorar: a ficha única de um município ou estado (a mesma que o Início, os Rankings e as cidades semelhantes abrem)
+   e, para descobrir, busca, recentes, sugestões e mapa. Com uma ficha aberta, ela vem primeiro e o mapa fica recolhido.
+   A URL acompanha a ficha (indicadores.html?m=<IBGE> ou ?uf=<sigla>): recarregar ou compartilhar abre a mesma ficha. */
 (function () {
   "use strict";
   if (!SD.sessao.exige()) return;
@@ -9,8 +10,10 @@
   // Média das 5.549 sedes municipais com dado no INPE (silver.inpe_solar_consolidado_2017)
   var IRRADIACAO_MEDIA_BRASIL = 5.04;
   var reduzMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  var descobrir = el("descobrir");
+  var aberto = null;      // {tipo, codigo, nome, uf} da ficha aberta (null = nenhuma)
 
-  function renderRecentes() { SD.preencheRecentes(el("recentes"), function (l) { escolhe(l, true); }, SD.explorar.atual()); }
+  function renderRecentes() { SD.preencheRecentes(el("recentes"), function (l) { abreFicha(l, "recentes"); }, aberto || {}); }
 
   function rolaParaFicha() {
     var ficha = el("ficha");
@@ -18,26 +21,50 @@
     ficha.scrollIntoView({ behavior: reduzMovimento.matches ? "auto" : "smooth", block: "start" });
   }
 
-  // Estado escolhido (de qualquer lugar): o mapa entra nele e mostra os municípios; a tela fica no mapa.
-  // Município escolhido: abre a ficha (rolar = true leva o usuário até ela).
-  function escolhe(l, rolar) {
-    SD.explorar.escolhe(l);
-    renderRecentes();
-    carrega();
-    if (l.tipo === "uf") {
-      entraNoEstado(l.codigo);
-      if (rolar) el("mapa-titulo").scrollIntoView({ behavior: reduzMovimento.matches ? "auto" : "smooth", block: "start" });
-      return;
-    }
-    marcaNoMapa();
-    if (rolar) rolaParaFicha();
+  // Com ficha: a ficha vem primeiro e o "Descobrir no mapa" fica abaixo. Sem ficha: busca, recentes e mapa, abertos.
+  function modoFicha(ativo) {
+    el("ficha").hidden = !ativo;
+    descobrir.classList.toggle("descobrir--livre", !ativo);
+    if (!ativo) descobrir.open = true;
   }
 
-  SD.ligaBusca(el("busca"), el("resultados"), function (l) { escolhe(l, true); });
+  // Abre a ficha de um município ou estado. Vindo do mapa, o mapa continua aberto (a pessoa está navegando nele);
+  // vindo da busca ou dos recentes, ele recolhe e a ficha fica no topo.
+  function abreFicha(l, origem) {
+    if (origem !== "mapa") descobrir.open = false;
+    history.pushState(null, "", SD.explorar.link(l));
+    carrega(l, true);
+  }
+
+  function fechaFicha(empilhar) {
+    if (controle) controle.abort();
+    aberto = null;
+    SD.explorar.fecha();
+    fechaSemelhantes();
+    modoFicha(false);
+    if (empilhar) history.pushState(null, "", "indicadores.html");
+    document.title = "Explorar · SolarData";
+    renderRecentes();
+    marcaNoMapa();
+  }
+
+  el("ficha-fechar").addEventListener("click", function () {
+    fechaFicha(true);
+    el("busca").focus();
+  });
+
+  SD.ligaBusca(el("busca"), el("resultados"), function (l) { abreFicha(l, "busca"); });
 
   // sugestões só são buscadas quando o usuário abre a seção
   document.querySelector(".suggest").addEventListener("toggle", function (ev) {
-    if (ev.target.open) SD.preencheSugestoes(el("sugestoes"), function (l) { escolhe(l, true); });
+    if (ev.target.open) SD.preencheSugestoes(el("sugestoes"), function (l) { abreFicha(l, "recentes"); });
+  });
+
+  // o mapa recolhido não tem tamanho: ao abrir, refaz o enquadramento do estado ou da região
+  descobrir.addEventListener("toggle", function () {
+    if (!descobrir.open || !MAPA) return;
+    vbAtual = null;
+    enquadra(dentro ? [dentro] : regiao ? Object.keys(estados).filter(function (s) { return estados[s].regiao === regiao; }) : null);
   });
 
   // ---------- Mapa ----------
@@ -106,10 +133,10 @@
     function abre(p) {
       if (p.dataset.mun) {
         var m = dadosMun[p.dataset.mun];
-        escolhe({ tipo: "municipio", codigo: m.codigo, nome: m.nome, uf: dentro }, true);
+        abreFicha({ tipo: "municipio", codigo: m.codigo, nome: m.nome, uf: dentro }, "mapa");
       } else {
-        var u = estados[p.dataset.uf];
-        escolhe({ tipo: "uf", codigo: u.codigo, nome: u.nome, uf: u.codigo }, false);
+        // tocar num estado só navega no mapa: a ficha do estado abre pela busca ou pelos rankings
+        entraNoEstado(p.dataset.uf);
       }
     }
     svg.addEventListener("click", function (ev) { var p = alvo(ev); if (p) abre(p); });
@@ -172,9 +199,7 @@
     var lista = el("mapa-top");
     lista.innerHTML = "";
     top.forEach(function (u, i) {
-      lista.appendChild(itemLista(i + 1, u.nome, m.lista(u[campo]), function () {
-        escolhe({ tipo: "uf", codigo: u.codigo, nome: u.nome, uf: u.codigo }, false);
-      }));
+      lista.appendChild(itemLista(i + 1, u.nome, m.lista(u[campo]), function () { entraNoEstado(u.codigo); }));
     });
     el("mapa-top-titulo").textContent = m.titulo + " · " + regiaoNome;
 
@@ -333,7 +358,7 @@
       mostrados++;
       // a posição é sempre a do ranking do estado, mesmo filtrando
       frag.appendChild(itemLista(i + 1, x.nome, x[campo] == null ? "sem dado" : m.valorMun(x[campo]), function () {
-        escolhe({ tipo: "municipio", codigo: x.codigo, nome: x.nome, uf: dentro }, true);
+        abreFicha({ tipo: "municipio", codigo: x.codigo, nome: x.nome, uf: dentro }, "mapa");
       }));
     });
     if (!encontrados) lista.innerHTML = '<li class="results__empty">Nenhum município com esse nome.</li>';
@@ -401,7 +426,7 @@
 
   // destaca o que está aberto: o estado (no Brasil) ou o município (dentro do estado)
   function marcaNoMapa() {
-    var atual = SD.explorar.atual();
+    var atual = aberto || {};
     var sigla = atual.tipo === "uf" ? atual.codigo : atual.uf;
     Object.keys(formas).forEach(function (s) {
       var p = formas[s];
@@ -443,18 +468,147 @@
 
   // ---------- Ficha ----------
 
-  function renderFicha(r) {
-    el("f-inst").textContent = fmt.numero(r.instalacoes);
-    el("f-pot").textContent = texto(fmt.potencia(r.potencia_kw));
-    el("f-mil").textContent = fmt.numero(r.inst_por_mil_hab, 1);
-    el("f-hab").textContent = fmt.numero(r.kw_por_hab, 2) + " kW";
-    el("f-uc").textContent = r.uc_recebem_credito != null ? fmt.numero(r.uc_recebem_credito) : "–";
+  function preenche(dd, par, delta) {
+    dd.innerHTML = "";
+    if (par.prefixo) dd.insertAdjacentHTML("beforeend", '<span class="unit unit--pre">' + par.prefixo + "</span>");
+    dd.appendChild(document.createTextNode(par.valor));
+    if (par.unidade) dd.insertAdjacentHTML("beforeend", '<span class="unit">' + SD.escapa(par.unidade) + "</span>");
+    if (delta) dd.insertAdjacentHTML("beforeend", '<span class="delta">' + SD.escapa(delta) + "</span>");
+  }
+
+  // 1) Cabeçalho: distância da base e "Tornar minha base"
+  function renderCabecalho(r) {
+    var base = SD.local.escolhido() ? SD.local.atual() : null;
+    var ehBase = SD.local.mesmo(base, r);
+    var dist = el("ficha-dist");
+    dist.hidden = !ehBase && r.distancia_km == null;
+    dist.textContent = ehBase ? "Sua base" : r.distancia_km != null ? "A " + fmt.numero(r.distancia_km) + " km da sua base" : "";
+    el("ficha-base").hidden = ehBase;
+  }
+
+  el("ficha-base").addEventListener("click", function () {
+    if (!aberto) return;
+    SD.local.escolhe(aberto);
+    el("ficha-dist").hidden = false;
+    el("ficha-dist").textContent = "Sua base";
+    el("ficha-base").hidden = true;
+    // o botão some: o foco vai para o aviso de que esta é a base (lido pelo leitor de tela)
+    el("ficha-dist").focus();
+  });
+
+  // 2) Resposta: nota, nível, manchete e barras na mesma escala (a maior ocupa a largura toda)
+  function renderResposta(r) {
+    var ipne = r.ipne;
+    el("f-nota").hidden = !ipne;
+    el("f-oport-aviso").hidden = !!ipne;
+    if (!ipne) {
+      el("f-oport-aviso").innerHTML = SD.textos.semNota(r);
+      return;
+    }
+    el("ipne-valor").textContent = ipne.score;
+    el("ipne-nivel").textContent = ipne.nivel;
+    el("ipne-manchete").textContent = ipne.manchete;
+
+    var hoje = r.instalacoes, ref = ipne.referencia;
+    var max = Math.max(hoje, ref) || 1;
+    var barra = function (id, valor, rotulo) {
+      var b = el(id);
+      b.style.width = Math.max(valor / max * 100, valor > 0 ? 1.5 : 0) + "%";
+      b.title = rotulo + ": " + fmt.numero(valor) + " instalações";
+      el(id + "-v").textContent = texto(fmt.compacto(valor));
+    };
+    barra("cmp-hoje", hoje, "Hoje");
+    barra("cmp-ref", ref, "Cidades parecidas");
+    el("ipne-compare").setAttribute("aria-label", r.nome + " tem " + fmt.numero(hoje) + " instalações; cidades parecidas têm cerca de " +
+      fmt.numero(ref) + ".");
+    el("ipne-posicao").textContent = fmt.numero(ipne.posicao) + "º de " + fmt.numero(ipne.total) + " em nota de oportunidade";
+  }
+
+  // ⓘ: explicação da nota ali mesmo, sem sair da tela
+  el("ipne-ajuda").innerHTML = SD.textos.comoLerNota;
+  el("ipne-ajuda-botao").addEventListener("click", function () {
+    var abrir = el("ipne-ajuda").hidden;
+    el("ipne-ajuda").hidden = !abrir;
+    this.setAttribute("aria-expanded", String(abrir));
+  });
+
+  // 3) Por que vender aqui: argumentos e alerta de contexto
+  function renderPorQue(r) {
+    var contexto = r.ipne && r.ipne.contexto;
+    SD.preencheArgumentos(el("f-argumentos"), el("f-argumentos-lista"), r.argumentos);
+    el("f-oport-contexto").hidden = !contexto;
+    el("f-oport-contexto").textContent = contexto || "";
+    el("f-porque").hidden = el("f-argumentos").hidden && !contexto;
+  }
+
+  // 4) Confirmação por Machine Learning: o veredito uma vez e as duas leituras de MW lado a lado
+  function mw(v) { return fmt.numero(v, v >= 100 ? 0 : 1) + " MW"; }
+
+  function mostraLeitura(id, valor, sub) {
+    el(id).textContent = valor;
+    el(id + "-sub").textContent = sub;
+  }
+
+  var ultimoResumo = null;
+
+  function renderML(r) {
+    ultimoResumo = r;
+    var T = SD.textos.ml, ml = r.ml, ipne = r.ipne;
+    var aviso = el("f-ml-aviso");
+    var tom = ipne && ipne.concordam ? "confirmado" : ipne && ipne.discordam ? "alerta" : "neutro";
+    SD.preencheVeredito(el("f-veredito"), ml ? r.veredito_modelos : null, tom);
+    el("f-ml").hidden = !ml;
+    if (!ml) {
+      aviso.hidden = false;
+      aviso.textContent = r.tipo === "uf" ? T.semModeloUF : T.semModelo;
+      el("f-ml-nota").textContent = "";
+      return;
+    }
+    // pela nota: potencial a instalar (MW) para chegar ao nível de cidades parecidas
+    if (!ipne) mostraLeitura("f-leitura-nota", "–", "sem nota");
+    else if (ipne.em_linha) mostraLeitura("f-leitura-nota", "Nenhum", "no nível de cidades parecidas");
+    else if (ipne.espaco > 0 && ipne.espaco_kw > 0) mostraLeitura("f-leitura-nota", texto(fmt.potencia(ipne.espaco_kw)), T.aInstalar);
+    else mostraLeitura("f-leitura-nota", "Nenhum", "já passou de cidades parecidas");
+    // pelo ML: estimativa - instalada; negativo = já instalou mais do que o modelo estima
+    el("f-leitura-ml-rotulo").textContent = T.peloML(ml.algoritmo);
+    if (ml.potencial_adicional_mw > 0) mostraLeitura("f-leitura-ml", mw(ml.potencial_adicional_mw), T.aInstalar);
+    else mostraLeitura("f-leitura-ml", "Nenhum", mw(-ml.potencial_adicional_mw) + " acima da estimativa");
+    // acima de 1 milhão a frase dos dois modelos já é o aviso de confiabilidade
+    aviso.hidden = ml.confiavel || !!r.veredito_modelos;
+    aviso.textContent = T.poucoConfiavel;
+    el("f-ml-nota").textContent = "Potência instalada hoje: " + mw(ml.instalada_mw) + ". O modelo estima " + mw(ml.estimada_mw) +
+      " para o perfil da cidade (população, renda, PIB, domicílios, empresas e sol)" +
+      (metricasML ? ", com erro médio de " + fmt.numero(metricasML.erro_medio_mw, 1) + " MW em cidades fora do treino." : ".");
+  }
+
+  // métricas do modelo, buscadas uma vez para a nota de rodapé
+  var metricasML = null;
+  SD.api("/modelo").then(function (m) {
+    metricasML = m.ml && m.ml.erro_medio_mw != null ? m.ml : null;
+    if (ultimoResumo) renderML(ultimoResumo);  // a ficha pode ter chegado antes das métricas
+  }).catch(function () { /* nota fica sem o erro médio */ });
+
+  // 5) Mercado hoje
+  function renderMercado(r) {
+    var anoAnt = r.referencias.ano_completo - 1;
+    var dInst = r.crescimento_instalacoes_pct != null ? fmt.variacao(r.crescimento_instalacoes_pct) + " vs. " + anoAnt : "";
+    var dPot = r.crescimento_potencia_pct != null ? fmt.variacao(r.crescimento_potencia_pct) + " vs. " + anoAnt : "";
+    preenche(el("m-inst"), fmt.compacto(r.instalacoes), dInst);
+    preenche(el("m-pot"), fmt.potencia(r.potencia_kw), dPot);
+    preenche(el("m-mil"), { valor: fmt.numero(r.inst_por_mil_hab, 1), unidade: "inst." });
+    preenche(el("m-hab"), { valor: fmt.numero(r.kw_por_hab, 2), unidade: "kW" });
+  }
+
+  // 6) A cidade (ou o estado)
+  function renderCidade(r) {
+    el("cidade-titulo").textContent = r.tipo === "uf" ? "O estado" : "A cidade";
     el("f-pop").textContent = texto(fmt.compacto(r.populacao));
+    el("f-dom").textContent = r.domicilios != null ? texto(fmt.compacto(r.domicilios)) : "–";
+    el("f-renda").textContent = r.renda_pc != null ? "R$ " + fmt.numero(r.renda_pc) + "/mês" : "–";
     el("f-pib").textContent = fmt.reaisMil(r.pib_mil_reais);
     el("f-pibpc").textContent = r.pib_per_capita != null ? "R$ " + texto(fmt.compacto(r.pib_per_capita)) : "–";
     el("f-mildom").textContent = r.inst_por_mil_domicilios != null ? fmt.numero(r.inst_por_mil_domicilios, 1) : "–";
-    el("f-dom").textContent = r.domicilios != null ? texto(fmt.compacto(r.domicilios)) : "–";
-    el("f-renda").textContent = r.renda_pc != null ? "R$ " + fmt.numero(r.renda_pc) + "/mês" : "–";
+    el("f-uc").textContent = r.uc_recebem_credito != null ? fmt.numero(r.uc_recebem_credito) : "–";
 
     // Irradiação: kWh/m²/dia e comparação com a média brasileira das sedes municipais
     if (r.irradiacao_kwh_m2_dia != null) {
@@ -469,132 +623,231 @@
     el("f-irr-nota").textContent = "INPE, Atlas Brasileiro de Energia Solar 2017 (irradiação global horizontal)" +
       (r.irradiacao_estimada ? ". Sem medição para este município: média do estado." : ".") +
       (r.tipo === "uf" ? " Média dos municípios, ponderada pela população." : "");
+  }
 
-    // Oportunidade: manchete, nota, nível, contexto, frase dos dois modelos e "Por que vender aqui"
-    var aviso = el("f-oport-aviso");
-    var ipne = r.ipne;
-    var legenda = el("f-oport-legenda");
-    legenda.hidden = !ipne;
-    legenda.textContent = SD.textos.legendaNota + " " + SD.textos.cidadesParecidas;
-    el("f-manchete").hidden = !ipne;
-    el("f-manchete").textContent = ipne ? ipne.manchete : "";
-    el("f-oport-contexto").hidden = !(ipne && ipne.contexto);
-    el("f-oport-contexto").textContent = (ipne && ipne.contexto) || "";
-    SD.preencheVeredito(el("f-veredito"), r.veredito_modelos, ipne && ipne.discordam);
-    SD.preencheArgumentos(el("f-argumentos"), el("f-argumentos-lista"), r.argumentos);
-    if (ipne) {
-      el("f-oport").hidden = false;
-      aviso.hidden = true;
-      el("f-ipne").textContent = ipne.score + " / 100";
-      el("f-nivel").textContent = ipne.nivel;
-      el("f-hoje").textContent = fmt.numero(r.instalacoes);
-      el("f-ref").textContent = "cerca de " + texto(fmt.compacto(ipne.referencia));
-      // Potencial a instalar (kW/MW) é o principal; instalações que faltam, o secundário
-      var falta = !ipne.em_linha && ipne.espaco > 0;
-      el("f-espaco-kw").textContent = ipne.em_linha ? "No nível de cidades parecidas"
-        : falta ? (ipne.espaco_kw != null ? texto(fmt.potencia(ipne.espaco_kw)) : "–")
-        : "Nenhum";
-      el("f-espaco").textContent = ipne.em_linha ? "Nenhuma"
-        : falta ? "cerca de " + texto(fmt.compacto(ipne.espaco))
-        : "Nenhuma (" + texto(fmt.compacto(-ipne.espaco)) + " a mais)";
-      el("f-pos").textContent = fmt.numero(ipne.posicao) + "º de " + fmt.numero(ipne.total);
-    } else {
-      el("f-oport").hidden = true;
-      aviso.hidden = false;
-      aviso.innerHTML = SD.textos.semNota(r);
-    }
-
+  function renderFicha(r, serieNova) {
+    renderCabecalho(r);
+    renderResposta(r);
+    renderPorQue(r);
     renderML(r);
-
+    renderMercado(r);
+    serie = serieNova;
+    renderGrafico();
+    renderCidade(r);
+    el("f-semelhantes").hidden = r.tipo !== "municipio";
     el("rodape").textContent = SD.textos.ressalva + " " + SD.local.rotulo(r) + " · " + SD.linhaFonte(r.referencias) + ".";
   }
 
-  // ---------- Segundo modelo (Random Forest de potência esperada) ----------
+  // ---------- 7) Cidades com perfil semelhante (Brasil todo), buscadas só quando o usuário pede ----------
 
-  function mw(v) { return fmt.numero(v, v >= 100 ? 0 : 1) + " MW"; }
+  var controleSem = null;
 
-  var ultimoResumo = null;
-
-  function renderML(r) {
-    ultimoResumo = r;
-    var aviso = el("f-ml-aviso");
-    var ml = r.ml;
-    el("f-ml").hidden = !ml;
-    // a mesma frase dos dois modelos abre este bloco: os números abaixo nunca aparecem sem ela
-    SD.preencheVeredito(el("f-ml-veredito"), ml ? r.veredito_modelos : null, r.ipne && r.ipne.discordam);
-    if (!ml) {
-      aviso.hidden = false;
-      aviso.textContent = r.tipo === "uf"
-        ? "O segundo modelo estima por município. Escolha um município do estado para vê-lo."
-        : "Sem estimativa do segundo modelo para este município.";
-      el("f-ml-nota").textContent = "";
-      return;
-    }
-    el("f-ml-inst").textContent = mw(ml.instalada_mw);
-    el("f-ml-est").textContent = mw(ml.estimada_mw);
-    // positivo = potência que ainda cabe; negativo = já instalou mais do que o modelo estima
-    el("f-ml-pot").textContent = ml.potencial_adicional_mw > 0
-      ? "+" + mw(ml.potencial_adicional_mw)
-      : "Nenhuma (" + mw(-ml.potencial_adicional_mw) + " acima)";
-    // acima de 1 milhão a frase dos dois modelos já diz que o segundo modelo não é confiável
-    aviso.hidden = ml.confiavel || !!r.veredito_modelos;
-    aviso.textContent = "Menos confiável acima de 1 milhão de habitantes: o modelo tende a subestimar as maiores cidades.";
-    el("f-ml-nota").textContent = ml.algoritmo + " com população, renda, PIB, domicílios, empresas e sol" +
-      (metricasML ? ", erro médio de " + fmt.numero(metricasML.erro_medio_mw, 1) + " MW em cidades fora do treino." : ".") +
-      " Mostra a ordem de grandeza em MW.";
+  function fechaSemelhantes() {
+    if (controleSem) controleSem.abort();
+    el("semelhantes").hidden = true;
+    el("sem-lista").innerHTML = "";
+    el("sem-botao").setAttribute("aria-expanded", "false");
   }
 
-  // métricas do modelo, buscadas uma vez para a nota de rodapé
-  var metricasML = null;
-  SD.api("/modelo").then(function (m) {
-    metricasML = m.ml && m.ml.erro_medio_mw != null ? m.ml : null;
-    if (ultimoResumo) renderML(ultimoResumo);  // a ficha pode ter chegado antes das métricas
-  }).catch(function () { /* nota fica sem o erro médio */ });
+  function linhaSemelhante(m) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.className = "similar__item";
+    a.href = SD.explorar.link({ tipo: "municipio", codigo: m.codigo });
+    a.addEventListener("click", function (ev) {
+      // dentro do Explorar, abre sem recarregar a página
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return;
+      ev.preventDefault();
+      abreFicha({ tipo: "municipio", codigo: m.codigo, nome: m.nome, uf: m.uf }, "semelhantes");
+    });
+    var detalhes = [texto(fmt.compacto(m.populacao)) + " hab."];
+    if (m.renda_pc != null) detalhes.push("renda R$ " + fmt.numero(m.renda_pc) + "/mês");
+    if (m.inst_por_mil_hab != null) detalhes.push(fmt.numero(m.inst_por_mil_hab, 1) + " inst./mil hab.");
+    a.innerHTML = '<span><span class="results__name">' + SD.escapa(m.nome + ", " + m.uf) + "</span>" +
+      '<span class="similar__meta">' + SD.escapa(detalhes.join(" · ")) + "</span></span>" +
+      (m.ipne != null ? '<span class="results__score" title="' + SD.escapa(m.nivel) + '">Nota ' + m.ipne + "</span>"
+        : '<span class="results__kind">Sem nota</span>');
+    li.appendChild(a);
+    return li;
+  }
+
+  el("sem-botao").addEventListener("click", function () {
+    if (!el("semelhantes").hidden) { fechaSemelhantes(); return; }
+    var r = ultimoResumo;
+    if (!r) return;
+    el("semelhantes").hidden = false;
+    el("sem-botao").setAttribute("aria-expanded", "true");
+    el("sem-nota").textContent = SD.textos.semelhantes(r.nome);
+    el("sem-lista").innerHTML = '<li class="results__empty">Buscando…</li>';
+    controleSem = new AbortController();
+    SD.api("/municipios/" + encodeURIComponent(r.codigo) + "/semelhantes", { signal: controleSem.signal })
+      .then(function (itens) {
+        var lista = el("sem-lista");
+        lista.innerHTML = "";
+        if (!itens.length) {
+          lista.innerHTML = '<li class="results__empty">Sem dados suficientes para comparar este município.</li>';
+          return;
+        }
+        var frag = document.createDocumentFragment();
+        itens.forEach(function (m) { frag.appendChild(linhaSemelhante(m)); });
+        lista.appendChild(frag);
+      })
+      .catch(function (e) {
+        if (e.name !== "AbortError") el("sem-lista").innerHTML = '<li class="results__empty">' + SD.escapa(e.message) + "</li>";
+      });
+  });
+
+  // ---------- Gráfico de evolução (SVG), com a tabela equivalente para leitor de tela ----------
+
+  var ANOS_NO_GRAFICO = 7;
+  var serie = [];
+  var metricaGrafico = "acumulado";
+  var W = 320, BASE = 150, TOPO = 26, LARGURA = 20;
+
+  function passoBonito(max) {
+    var bruto = max / 2, mag = Math.pow(10, Math.floor(Math.log10(bruto || 1)));
+    var n = bruto / mag;
+    return (n >= 5 ? 5 : n >= 2 ? 2 : 1) * mag;
+  }
+
+  function rotuloValor(v) {
+    return metricaGrafico === "acumulado" ? texto(fmt.compacto(v)) : texto(fmt.potencia(v));
+  }
+
+  function renderGrafico() {
+    var completos = serie.filter(function (p) { return !p.parcial; }).slice(-ANOS_NO_GRAFICO);
+    var svg = el("grafico");
+    if (!completos.length) {
+      svg.innerHTML = '<text class="grid-label grid-label--start" x="0" y="90">Sem instalações registradas</text>';
+      el("evolucao-legenda").textContent = "";
+      el("tabela-corpo").innerHTML = "";
+      return;
+    }
+    var valores = completos.map(function (p) { return p[metricaGrafico]; });
+    var max = Math.max.apply(null, valores) || 1;
+    var escala = (BASE - TOPO) / max;
+    var passo = passoBonito(max);
+    var slot = W / completos.length;
+    var partes = ['<line class="grid-line" x1="0" x2="320" y1="150" y2="150"/>'];
+
+    // linhas perto do topo colidiriam com o rótulo da última barra
+    for (var t = passo; t <= max * 0.85; t += passo) {
+      var y = (BASE - t * escala).toFixed(1);
+      partes.push('<line class="grid-line" x1="0" x2="320" y1="' + y + '" y2="' + y + '"/>');
+      partes.push('<text class="grid-label grid-label--start" x="0" y="' + (y - 6) + '">' + rotuloValor(t) + "</text>");
+    }
+
+    completos.forEach(function (p, i) {
+      var v = p[metricaGrafico], h = Math.max(v * escala, v > 0 ? 2 : 0);
+      var x = slot * i + (slot - LARGURA) / 2, topo = BASE - h, r = Math.min(2, h / 2);
+      var ultimo = i === completos.length - 1;
+      var d = "M" + x.toFixed(1) + " 150V" + (topo + r).toFixed(1) + "Q" + x.toFixed(1) + " " + topo.toFixed(1) + " " + (x + r).toFixed(1) + " " + topo.toFixed(1) +
+        "H" + (x + LARGURA - r).toFixed(1) + "Q" + (x + LARGURA).toFixed(1) + " " + topo.toFixed(1) + " " + (x + LARGURA).toFixed(1) + " " + (topo + r).toFixed(1) + "V150Z";
+      var cx = (x + LARGURA / 2).toFixed(1);
+      partes.push('<path class="bar' + (ultimo ? " bar--current" : "") + '" d="' + d + '"><title>' + p.ano + ": " + rotuloValor(v) + "</title></path>");
+      partes.push('<text class="axis-label' + (ultimo ? " axis-label--current" : "") + '" x="' + cx + '" y="170">' + p.ano + "</text>");
+      if (ultimo) partes.push('<text class="value-label" x="' + cx + '" y="' + Math.max(topo - 8, 10).toFixed(1) + '">' + rotuloValor(v) + "</text>");
+    });
+    svg.innerHTML = partes.join("");
+
+    var nome = metricaGrafico === "acumulado" ? "Instalações acumuladas" : "Potência acumulada";
+    var primeiro = completos[0].ano, ultimoAno = completos[completos.length - 1].ano;
+    el("evolucao-legenda").textContent = nome + ", " + primeiro + " a " + ultimoAno + " · por data de atualização cadastral na ANEEL";
+    el("tabela-legenda").textContent = nome + " por ano";
+    el("tabela-col").textContent = metricaGrafico === "acumulado" ? "Instalações" : "Potência";
+    el("tabela-corpo").innerHTML = completos.map(function (p) {
+      return "<tr><td>" + p.ano + "</td><td>" + rotuloValor(p[metricaGrafico]) + "</td></tr>";
+    }).join("");
+  }
+
+  document.querySelectorAll("#evolucao-toggle button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      metricaGrafico = b.dataset.metrica;
+      document.querySelectorAll("#evolucao-toggle button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      renderGrafico();
+    });
+  });
 
   // ---------- Carga ----------
 
-  // Link direto: indicadores.html?m=<código IBGE> ou ?uf=<sigla> (rankings, cidades semelhantes)
-  var params = new URLSearchParams(location.search);
-  var doLink = params.get("m") ? { tipo: "municipio", codigo: params.get("m"), nome: "", uf: "" }
-    : params.get("uf") ? { tipo: "uf", codigo: params.get("uf").toUpperCase(), nome: "", uf: params.get("uf").toUpperCase() }
-    : null;
+  // Local pedido pela URL: indicadores.html?m=<código IBGE> ou ?uf=<sigla> (Início, Rankings, semelhantes, links compartilhados)
+  function localDaURL() {
+    var params = new URLSearchParams(location.search);
+    if (params.get("m")) return { tipo: "municipio", codigo: params.get("m"), nome: "", uf: "" };
+    if (params.get("uf")) return { tipo: "uf", codigo: params.get("uf").toUpperCase(), nome: "", uf: params.get("uf").toUpperCase() };
+    return null;
+  }
 
-  function carrega() {
+  function carrega(alvo, rolar) {
     var ficha = el("ficha");
-    var alvo = doLink || SD.explorar.atual();
+    aberto = alvo;
+    modoFicha(true);
+    fechaSemelhantes();
     if (controle) controle.abort();
     controle = new AbortController();
+    var opcoes = { signal: controle.signal };
     ficha.setAttribute("aria-busy", "true");
     el("erro").hidden = true;
-    el("ficha-titulo").textContent = doLink ? "" : SD.local.rotulo(alvo);
-    SD.api(SD.local.caminho(alvo), { signal: controle.signal })
-      .then(function (r) {
-        if (doLink) {
-          // o link vira o local aberto em Explorar; a URL volta a ser limpa
-          doLink = null;
-          SD.explorar.escolhe({ tipo: r.tipo, codigo: r.codigo, nome: r.nome, uf: r.uf });
-          history.replaceState(null, "", "indicadores.html");
-          renderRecentes();
-          marcaNoMapa();
-        }
-        // estado aberto (link, recente ou escolha anterior): o mapa entra nele
+    el("ficha-titulo").textContent = alvo.nome ? SD.local.rotulo(alvo) : "Carregando…";
+    if (rolar) rolaParaFicha();
+
+    // distância até a base (só entre municípios diferentes)
+    var base = SD.local.escolhido() ? SD.local.atual() : null;
+    var caminho = SD.local.caminho(alvo);
+    var comBase = alvo.tipo === "municipio" && base && base.tipo === "municipio" && !SD.local.mesmo(base, alvo)
+      ? "?base=" + encodeURIComponent(base.codigo) : "";
+    Promise.all([SD.api(caminho + comBase, opcoes), SD.api(caminho + "/historico", opcoes)])
+      .then(function (res) {
+        var r = res[0];
+        aberto = { tipo: r.tipo, codigo: r.codigo, nome: r.nome, uf: r.uf };
+        SD.explorar.escolhe(aberto);
+        // a URL fica com o código como a API devolve (ex.: ?uf=sp vira ?uf=SP)
+        history.replaceState(null, "", SD.explorar.link(aberto));
+        renderRecentes();
+        // estado aberto: o mapa entra nele. Município de outro estado com o mapa aberto num estado: o mapa acompanha.
         if (r.tipo === "uf") entraNoEstado(r.codigo);
-        // município de outro estado com o mapa aberto num estado: o mapa acompanha
         else if (dentro && dentro !== r.uf) entraNoEstado(r.uf);
         else marcaNoMapa();
         el("ficha-titulo").textContent = SD.local.rotulo(r);
         document.title = SD.local.rotulo(r) + " · Explorar · SolarData";
-        renderFicha(r);
+        renderFicha(r, res[1]);
         ficha.setAttribute("aria-busy", "false");
       })
       .catch(function (e) {
         if (e.name === "AbortError") return;
-        doLink = null;
+        ficha.setAttribute("aria-busy", "false");
         el("erro").hidden = false;
-        el("erro").textContent = e.status === 404 ? "Local não encontrado. Busque outro acima." : e.message;
+        if (e.status === 404 || e.status === 422) {
+          // link inválido (código inexistente ou malformado): volta ao mapa, com a URL limpa
+          fechaFicha(false);
+          history.replaceState(null, "", "indicadores.html");
+          el("erro").textContent = "Local não encontrado. Busque outro acima.";
+        } else {
+          // rede ou API iniciando: a URL fica, para recarregar tentar de novo
+          modoFicha(false);
+          el("erro").textContent = e.message;
+        }
       });
   }
 
+  // Voltar/avançar do navegador: abre a ficha da URL, ou volta ao mapa
+  window.addEventListener("popstate", function () {
+    var alvo = localDaURL();
+    if (alvo) carrega(alvo, false);
+    else fechaFicha(false);
+  });
+
+  // Entrada: a ficha da URL; sem ela, a última ficha aberta; sem nenhuma, busca e mapa
+  var inicial = localDaURL();
+  if (!inicial && SD.explorar.atual()) {
+    inicial = SD.explorar.atual();
+    history.replaceState(null, "", SD.explorar.link(inicial));
+  }
+  if (inicial) {
+    descobrir.open = false;
+    carrega(inicial, false);
+  } else {
+    modoFicha(false);
+  }
   renderRecentes();
-  carrega();
 })();

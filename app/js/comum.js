@@ -121,7 +121,7 @@
 
   function itemLocal(l) { return { tipo: l.tipo, codigo: l.codigo, nome: l.nome, uf: l.uf }; }
 
-  // "Minha cidade" (Início). Só muda quando o usuário troca o local no topo do Início.
+  // "Sua base" (Início). Muda quando o usuário troca a base no topo do Início ou toca "Tornar minha base" na ficha.
   var local = {
     atual: function () { return ler("sd.local") || LOCAL_PADRAO; },
     escolhido: function () { return ler("sd.local") !== null; },
@@ -144,15 +144,16 @@
     escolhe: function (r) { if (RAIOS.indexOf(r) >= 0) gravar("sd.raio", r); }
   };
 
-  // Local aberto em Explorar: independente da "minha cidade" do Início
+  // Ficha aberta no Explorar (a única ficha do app). null = nenhuma: o Explorar mostra busca e mapa.
   var explorar = {
-    atual: function () { return ler("sd.explorar") || local.atual(); },
+    atual: function () { return ler("sd.explorar"); },
     escolhe: function (l) {
       var item = itemLocal(l);
       gravar("sd.explorar", item);
       adicionaRecente(item);
     },
-    // link para abrir um município ou estado em Explorar
+    fecha: function () { gravar("sd.explorar", null); },
+    // link para abrir a ficha de um município ou estado no Explorar
     link: function (l) {
       return "indicadores.html?" + (l.tipo === "uf" ? "uf=" : "m=") + encodeURIComponent(l.codigo);
     }
@@ -315,7 +316,7 @@
       seletor.setAttribute("aria-labelledby", "picker-titulo");
       seletor.innerHTML =
         '<div class="picker__head">' +
-          '<h2 class="picker__title" id="picker-titulo">Escolher local</h2>' +
+          '<h2 class="picker__title" id="picker-titulo">Escolher sua base</h2>' +
           '<button class="picker__close" type="button" aria-label="Fechar">' +
             '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
           "</button>" +
@@ -350,7 +351,7 @@
       seletor.close();
       aoEscolher(l);
     };
-    el("picker-titulo").textContent = opcoes.titulo || "Escolher local";
+    el("picker-titulo").textContent = opcoes.titulo || "Escolher sua base";
     var intro = el("picker-intro");
     intro.innerHTML = "";
     intro.hidden = !opcoes.texto && !opcoes.pular;
@@ -450,17 +451,26 @@
     ol.appendChild(frag);
   }
 
-  // Frase única sobre os dois modelos (vem pronta da API). Estilo de alerta quando discordam.
-  function preencheVeredito(p, veredito, discordam) {
+  // Frase única sobre os dois modelos (vem pronta da API), uma vez só na ficha.
+  // Fundo tingido com ícone, sem faixa lateral: confirmado (petróleo), alerta (modelos discordam) ou neutro.
+  var ICONES = {
+    confirmado: '<path d="M8 12.5l2.5 2.5L16 9.5"/><circle cx="12" cy="12" r="9"/>',
+    alerta: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>',
+    neutro: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+  };
+  function preencheVeredito(p, veredito, tom) {
+    tom = ICONES[tom] ? tom : "neutro";
     p.hidden = !veredito;
-    p.textContent = veredito || "";
-    p.classList.toggle("veredito--alerta", !!discordam);
+    p.className = "veredito veredito--" + tom;
+    p.innerHTML = veredito ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES[tom] + "</svg><span>" + escapa(veredito) + "</span>" : "";
   }
 
-  // Bloco "Por que vender aqui": some quando não há argumentos (estados vêm com lista vazia)
+  // Bloco "Por que vender aqui": some quando não há argumentos (estados vêm com lista vazia).
+  // A confirmação pelos dois modelos tem bloco próprio na ficha: não se repete aqui (API antiga ainda manda).
   function preencheArgumentos(bloco, lista, argumentos) {
     lista.innerHTML = "";
-    var itens = argumentos || [];
+    var itens = (argumentos || []).filter(function (a) { return a.tipo !== "modelos"; });
     bloco.hidden = !itens.length;
     itens.forEach(function (a) {
       var li = document.createElement("li");
@@ -507,6 +517,31 @@
       "<p><strong>Potencial a instalar (MW)</strong>: potência que falta para a cidade chegar ao nível de cidades parecidas = " +
       "instalações que faltam × potência média por instalação da cidade.</p>" +
       "<p>Mostra onde procurar clientes. Não garante vendas. <a class=\"text-link\" href=\"perfil.html#como-ler\">Como a nota é calculada</a></p>",
+    // Linha-resumo da base no Início: "São Carlos · nota 92 · ≈48,9 MW a instalar"
+    resumoBase: function (r) {
+      var partes = [r.nome];
+      if (r.tipo === "uf") {
+        if (r.espaco && r.espaco.kw > 0) partes.push("≈" + texto(potencia(r.espaco.kw)) + " a instalar em " + numero(r.espaco.municipios) + " cidades");
+        return partes.join(" · ");
+      }
+      var ipne = r.ipne;
+      if (!ipne) return partes.concat("sem nota").join(" · ");
+      partes.push("nota " + ipne.score);
+      partes.push(ipne.em_linha ? "no nível de cidades parecidas"
+        : ipne.espaco > 0 && ipne.espaco_kw > 0 ? "≈" + texto(potencia(ipne.espaco_kw)) + " a instalar"
+        : "sem potencial a instalar");
+      return partes.join(" · ");
+    },
+    // Ficha, bloco "Confirmação por Machine Learning" (mesmos rótulos do mobile, lib/textos.js)
+    ml: {
+      titulo: "Confirmação por Machine Learning",
+      pelaNota: "Pela nota",
+      peloML: function (algoritmo) { return "Pelo Machine Learning (" + (algoritmo || "Random Forest") + ")"; },
+      aInstalar: "a instalar",
+      semModeloUF: "O Machine Learning estima por cidade. Escolha uma cidade do estado para ver a estimativa.",
+      semModelo: "Sem estimativa do Machine Learning para esta cidade.",
+      poucoConfiavel: "Menos confiável acima de 1 milhão de habitantes: o modelo tende a subestimar as maiores cidades."
+    },
     semelhantes: function (nome) {
       return "Cidades do Brasil com população, renda e domicílios mais próximos de " + nome + ". Servem para comparar.";
     },

@@ -14,20 +14,20 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- Tela 4: Início (Dashboard). Dados da API (/api). -->
+  <!-- Tela 4: Início: a base, as oportunidades perto dela e o atalho para a ficha (no Explorar). Dados da API (/api). -->
   <main class="screen app">
     <header class="topbar">
       <h1 class="page-title">
         <span id="titulo-inicio" hidden>Início</span>
         <button class="place" type="button" id="place" aria-haspopup="dialog">
+          <span class="place__label">Sua base</span>
           <span class="place__name" id="place-nome">Carregando</span> <span class="place__state" id="place-uf"></span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </h1>
       <a class="avatar" href="perfil.html" aria-label="Perfil" id="avatar">··</a>
     </header>
-    <p class="meta" id="fonte"></p>
-    <p class="notice" id="erro" role="alert" hidden></p>
+    <p class="notice notice--erro" id="erro" role="alert" hidden></p>
 
     <!-- Sem cidade-base escolhida: boas-vindas no lugar da ficha (mesmo texto do mobile, lib/textos.js) -->
     <section class="boas-vindas" id="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
@@ -36,95 +36,9 @@
       <button class="button" type="button" id="boas-vindas-escolher" aria-haspopup="dialog">Escolha sua cidade para começar</button>
     </section>
 
-    <div id="conteudo" aria-busy="true">
-      <!-- Nota de oportunidade (IPNE) -->
-      <section class="section" aria-labelledby="ipne-titulo" id="ipne">
-        <div class="ipne__head">
-          <h2 class="ipne__label" id="ipne-titulo">Nota de oportunidade</h2>
-          <button class="info" type="button" id="ipne-ajuda-botao" aria-expanded="false" aria-controls="ipne-ajuda" aria-label="Como ler a nota de oportunidade">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-          </button>
-        </div>
-        <div class="help" id="ipne-ajuda" hidden></div>
-        <p class="ipne__score">
-          <span class="ipne__value" id="ipne-valor">–</span>
-          <span class="ipne__max">/ 100</span>
-          <span class="ipne__level" id="ipne-nivel"></span>
-        </p>
-        <p class="ipne__headline" id="ipne-manchete"></p>
 
-        <!-- Hoje x cidades parecidas: a parte que falta na barra de cima são as instalações que faltam -->
-        <div class="compare" id="ipne-compare" role="img" hidden>
-          <div class="compare__row">
-            <span class="compare__label">Hoje</span>
-            <span class="compare__track"><span class="compare__bar compare__bar--hoje" id="cmp-hoje"></span></span>
-            <span class="compare__value" id="cmp-hoje-v"></span>
-          </div>
-          <div class="compare__row">
-            <span class="compare__label">Cidades parecidas têm</span>
-            <span class="compare__track"><span class="compare__bar compare__bar--ref" id="cmp-ref"></span></span>
-            <span class="compare__value" id="cmp-ref-v"></span>
-          </div>
-        </div>
-
-        <p class="ipne__reading" id="ipne-leitura"></p>
-        <p class="notice" id="ipne-contexto" hidden></p>
-        <p class="veredito" id="ipne-veredito" hidden></p>
-
-        <div class="argumentos" id="argumentos" hidden>
-          <h3 class="argumentos__titulo" id="argumentos-titulo">Por que vender aqui</h3>
-          <ul id="argumentos-lista" aria-labelledby="argumentos-titulo"></ul>
-        </div>
-
-        <!-- Posição no ranking e pares do Brasil todo -->
-        <div class="ipne__links" id="ipne-links" hidden>
-          <a class="badge" id="ipne-posicao" href="rankings.html"></a>
-          <button class="text-link link-button" type="button" id="sem-botao" aria-expanded="false" aria-controls="semelhantes">Ver cidades com perfil semelhante <span aria-hidden="true">→</span></button>
-        </div>
-        <div class="similar" id="semelhantes" hidden>
-          <ul class="results rows" id="sem-lista" aria-live="polite"></ul>
-          <p class="caption" id="sem-nota"></p>
-        </div>
-      </section>
-
-      <!-- Indicadores: os dois que se comparam entre cidades em destaque; o resto é contexto -->
-      <section class="section" aria-labelledby="indicadores-titulo">
-        <h2 class="visually-hidden" id="indicadores-titulo">Indicadores</h2>
-        <dl class="metrics metrics--primary">
-          <div><dt>Instalações</dt><dd id="m-inst">–</dd></div>
-          <div><dt>Instalações por 1.000 hab.</dt><dd id="m-mil">–</dd></div>
-        </dl>
-        <dl class="metrics metrics--secondary">
-          <div><dt>Potência instalada</dt><dd id="m-pot">–</dd></div>
-          <div><dt>Potência por habitante</dt><dd id="m-hab">–</dd></div>
-          <div><dt>População</dt><dd id="m-pop">–</dd></div>
-          <div><dt>PIB</dt><dd id="m-pib">–</dd></div>
-        </dl>
-      </section>
-
-      <!-- Evolução histórica -->
-      <section class="section" aria-labelledby="evolucao-titulo">
-        <div class="section__head">
-          <h2 class="section__title" id="evolucao-titulo">Evolução</h2>
-          <div class="toggle" role="group" aria-label="Métrica do gráfico" id="evolucao-toggle">
-            <button type="button" data-metrica="acumulado" aria-pressed="true">Instalações</button>
-            <button type="button" data-metrica="potencia_kw_acumulada" aria-pressed="false">Potência</button>
-          </div>
-        </div>
-
-        <svg class="chart" viewBox="0 0 320 180" role="img" aria-labelledby="evolucao-titulo evolucao-legenda" id="grafico"></svg>
-        <p class="caption" id="evolucao-legenda"></p>
-
-        <table class="visually-hidden">
-          <caption id="tabela-legenda">Série histórica</caption>
-          <thead><tr><th scope="col">Ano</th><th scope="col" id="tabela-col">Valor</th></tr></thead>
-          <tbody id="tabela-corpo"></tbody>
-        </table>
-      </section>
-    </div>
-
-    <!-- Onde vender: os municípios com mais potencial a instalar perto da base (ou no estado, ou no Brasil) -->
-    <section class="section perto" id="perto" aria-labelledby="perto-titulo">
+    <!-- Onde vender: os 5 municípios com mais potencial a instalar perto da base (sem a própria base), no estado ou no Brasil -->
+    <section class="section perto" id="perto" aria-labelledby="perto-titulo" hidden>
       <div class="section__head">
         <h2 class="section__title" id="perto-titulo">Oportunidades perto de você</h2>
         <div class="toggle" role="group" aria-label="Distância da base" id="perto-raio" hidden>
@@ -134,13 +48,20 @@
         </div>
       </div>
       <p class="perto__base" id="perto-base" aria-live="polite"></p>
-      <p class="notice" id="perto-erro" role="alert" hidden></p>
+      <p class="notice notice--erro" id="perto-erro" role="alert" hidden></p>
       <ol id="perto-lista" aria-busy="true"></ol>
+
+      <!-- Resumo da base em uma linha; a ficha completa fica no Explorar -->
+      <p class="resumo-base" id="resumo-base" aria-live="polite" hidden>
+        <span id="resumo-texto"></span>
+        <a class="text-link" id="resumo-ficha" href="indicadores.html">Ver ficha completa <span aria-hidden="true">→</span></a>
+      </p>
+
       <div class="perto__acoes">
-        <button class="more" type="button" id="perto-definir" hidden>Definir minha base</button>
         <a class="text-link" id="perto-completo" href="rankings.html">Ver ranking completo <span aria-hidden="true">→</span></a>
       </div>
     </section>
+    <p class="meta meta--rodape" id="fonte"></p>
   </main>
 
   <nav class="tabbar" aria-label="Navegação principal">
