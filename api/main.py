@@ -274,8 +274,8 @@ def veredito_modelos(b: Base, m: dict) -> str | None:
     if discordam(b, m):
         return "Os modelos discordam: o segundo modelo acha que a cidade já passou do potencial. Trate com cautela."
     if ml_ve_menos(b, m):
-        return (f"Os dois modelos veem espaço, mas o segundo vê bem menos: "
-                f"{potencia_curta(_ml_falta_mw(b, m) * 1000)}, contra {potencia_curta(_ipne_falta_mw(m) * 1000)} pela nota.")
+        # sem um segundo MW na tela (decisao de 02/12/2026): o numero do app e sempre o da nota
+        return "O segundo modelo também vê espaço, mas bem menos do que a nota. Sem selo de confirmação."
     r = b.ml.get(m["cod_municipio_ibge"])
     if r and (m["populacao"] or 0) >= POPULACAO_LIMITE_ML:
         return "O segundo modelo não é confiável para cidades acima de 1 milhão de habitantes. Vale a nota de oportunidade."

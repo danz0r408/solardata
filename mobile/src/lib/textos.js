@@ -57,6 +57,7 @@ export function resumoBase(r) {
 // Ficha, bloco "Confirmação por Machine Learning" (mesmos rótulos do site, SD.textos.ml)
 export const ML = {
   titulo: "Confirmação por Machine Learning",
+  explica: "Um segundo modelo (Random Forest, com população, renda, PIB, domicílios, empresas e sol) confere a nota por outro caminho. Quando os dois concordam, a cidade ganha o selo; quando discordam, o app avisa. O número mostrado é sempre o da nota.",
   pelaNota: "Pela nota",
   peloML: (algoritmo) => "Pelo Machine Learning (" + (algoritmo || "Random Forest") + ")",
   aInstalar: "a instalar",

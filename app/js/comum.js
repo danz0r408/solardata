@@ -535,6 +535,7 @@
     // Ficha, bloco "Confirmação por Machine Learning" (mesmos rótulos do mobile, lib/textos.js)
     ml: {
       titulo: "Confirmação por Machine Learning",
+      explica: "Um segundo modelo (Random Forest, com população, renda, PIB, domicílios, empresas e sol) confere a nota por outro caminho. Quando os dois concordam, a cidade ganha o selo; quando discordam, o app avisa. O número mostrado é sempre o da nota.",
       pelaNota: "Pela nota",
       peloML: function (algoritmo) { return "Pelo Machine Learning (" + (algoritmo || "Random Forest") + ")"; },
       aInstalar: "a instalar",

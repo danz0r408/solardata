@@ -144,19 +144,6 @@ function Semelhantes({ r, aoAbrir }) {
   );
 }
 
-// Uma das duas leituras de MW (pela nota / pelo Machine Learning)
-function Leitura({ rotulo, valor, sub }) {
-  const c = useCores();
-  return (
-    <View style={{ flex: 1, borderWidth: 1, borderColor: c.line, borderRadius: RAIO, backgroundColor: c.surface, padding: 12 }}
-      accessible accessibilityLabel={rotulo + ": " + valor + (sub ? ", " + sub : "")}>
-      <Txt variante="legenda">{rotulo}</Txt>
-      <Txt style={{ fontFamily: FONTE.forte, fontSize: T.lg, marginTop: 4 }}>{valor}</Txt>
-      {sub ? <Txt variante="legenda">{sub}</Txt> : null}
-    </View>
-  );
-}
-
 // Cabeçalho que abre e fecha um bloco ("A cidade", "Descobrir no mapa")
 function Recolhivel({ titulo, dica, aberto, aoAlternar }) {
   const c = useCores();
@@ -192,17 +179,6 @@ const Ficha = memo(function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, 
   const argumentos = semSeloModelos(r.argumentos);
   const contexto = ipne && ipne.contexto;
   const tom = ipne && ipne.concordam ? "confirmado" : ipne && ipne.discordam ? "alerta" : "neutro";
-
-  // pela nota: potencial a instalar (MW) para chegar ao nível de cidades parecidas
-  let pelaNota = ["–", "sem nota"];
-  if (ipne) {
-    pelaNota = ipne.em_linha ? ["Nenhum", "no nível de cidades parecidas"]
-      : ipne.espaco > 0 && ipne.espaco_kw > 0 ? [texto(potencia(ipne.espaco_kw)), ML.aInstalar]
-        : ["Nenhum", "já passou de cidades parecidas"];
-  }
-  // pelo ML: estimativa - instalada; negativo = já instalou mais do que o modelo estima
-  const peloML = !ml ? null : ml.potencial_adicional_mw > 0 ? [mw(ml.potencial_adicional_mw), ML.aInstalar]
-    : ["Nenhum", mw(-ml.potencial_adicional_mw) + " acima da estimativa"];
 
   let irr = "–", irrComp = "–";
   if (r.irradiacao_kwh_m2_dia != null) {
@@ -291,17 +267,10 @@ const Ficha = memo(function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, 
       <Secao titulo={ML.titulo}>
         {ml ? (
           <>
+            {/* o número do app é sempre o da nota; o Machine Learning só confirma ou alerta */}
             <Veredito texto={r.veredito_modelos} tom={tom} style={{ marginTop: 0 }} />
-            <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
-              <Leitura rotulo={ML.pelaNota} valor={pelaNota[0]} sub={pelaNota[1]} />
-              <Leitura rotulo={ML.peloML(ml.algoritmo)} valor={peloML[0]} sub={peloML[1]} />
-            </View>
             {!ml.confiavel && !r.veredito_modelos ? <Aviso>{ML.poucoConfiavel}</Aviso> : null}
-            <Txt variante="legenda" style={{ marginTop: 8 }}>
-              {"Potência instalada hoje: " + mw(ml.instalada_mw) + ". O modelo estima " + mw(ml.estimada_mw) +
-                " para o perfil da cidade (população, renda, PIB, domicílios, empresas e sol)" +
-                (metricasML ? ", com erro médio de " + numero(metricasML.erro_medio_mw, 1) + " MW em cidades fora do treino." : ".")}
-            </Txt>
+            <Txt variante="legenda" style={{ marginTop: 8 }}>{ML.explica}</Txt>
           </>
         ) : <Aviso style={{ marginTop: 0 }}>{r.tipo === "uf" ? ML.semModeloUF : ML.semModelo}</Aviso>}
       </Secao>

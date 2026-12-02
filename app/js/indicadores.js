@@ -560,28 +560,17 @@
     var aviso = el("f-ml-aviso");
     var tom = ipne && ipne.concordam ? "confirmado" : ipne && ipne.discordam ? "alerta" : "neutro";
     SD.preencheVeredito(el("f-veredito"), ml ? r.veredito_modelos : null, tom);
-    el("f-ml").hidden = !ml;
     if (!ml) {
       aviso.hidden = false;
       aviso.textContent = r.tipo === "uf" ? T.semModeloUF : T.semModelo;
       el("f-ml-nota").textContent = "";
       return;
     }
-    // pela nota: potencial a instalar (MW) para chegar ao nível de cidades parecidas
-    if (!ipne) mostraLeitura("f-leitura-nota", "–", "sem nota");
-    else if (ipne.em_linha) mostraLeitura("f-leitura-nota", "Nenhum", "no nível de cidades parecidas");
-    else if (ipne.espaco > 0 && ipne.espaco_kw > 0) mostraLeitura("f-leitura-nota", texto(fmt.potencia(ipne.espaco_kw)), T.aInstalar);
-    else mostraLeitura("f-leitura-nota", "Nenhum", "já passou de cidades parecidas");
-    // pelo ML: estimativa - instalada; negativo = já instalou mais do que o modelo estima
-    el("f-leitura-ml-rotulo").textContent = T.peloML(ml.algoritmo);
-    if (ml.potencial_adicional_mw > 0) mostraLeitura("f-leitura-ml", mw(ml.potencial_adicional_mw), T.aInstalar);
-    else mostraLeitura("f-leitura-ml", "Nenhum", mw(-ml.potencial_adicional_mw) + " acima da estimativa");
+    // o número do app é sempre o da nota; o Machine Learning só confirma ou alerta (sem um segundo MW na tela)
     // acima de 1 milhão a frase dos dois modelos já é o aviso de confiabilidade
     aviso.hidden = ml.confiavel || !!r.veredito_modelos;
     aviso.textContent = T.poucoConfiavel;
-    el("f-ml-nota").textContent = "Potência instalada hoje: " + mw(ml.instalada_mw) + ". O modelo estima " + mw(ml.estimada_mw) +
-      " para o perfil da cidade (população, renda, PIB, domicílios, empresas e sol)" +
-      (metricasML ? ", com erro médio de " + fmt.numero(metricasML.erro_medio_mw, 1) + " MW em cidades fora do treino." : ".");
+    el("f-ml-nota").textContent = T.explica;
   }
 
   // métricas do modelo, buscadas uma vez para a nota de rodapé
