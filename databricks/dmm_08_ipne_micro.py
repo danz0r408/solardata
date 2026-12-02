@@ -37,7 +37,7 @@ CORTE, DEPOIS = 2023, (2024, 2025)
 LIMITE_MICRO_KW = 75
 SEMENTE = 42
 
-base = spark.sql(f"SELECT * FROM {CATALOG}.gold.dmm_municipio_resumo").toPandas()
+base = spark.sql(f"SELECT * FROM {CATALOG}.gold.app_municipio_oportunidade").toPandas()
 # potencia por municipio separada em micro e mini, remoto, e antes/depois do corte (data de atualizacao cadastral)
 pot = spark.sql(f"""
 SELECT l.cod_municipio_ibge,
@@ -54,7 +54,8 @@ SELECT l.cod_municipio_ibge,
 FROM {CATALOG}.gold.fato_empreendimentos e
 JOIN {CATALOG}.gold.dim_local l USING (local_id)
 JOIN {CATALOG}.gold.dim_tempo t USING (tempo_id)
-WHERE e.fonte_id IN (7, 8) AND e.potencia_instalada_kw > 0
+JOIN {CATALOG}.gold.dim_fonte_geracao g USING (fonte_id)
+WHERE g.sig_tipo_geracao = 'UFV' AND e.potencia_instalada_kw > 0
 GROUP BY l.cod_municipio_ibge
 """).toPandas()
 d = base.merge(pot, on="cod_municipio_ibge", how="left")

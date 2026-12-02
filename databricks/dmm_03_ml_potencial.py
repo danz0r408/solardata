@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # dmm_03 - Potencia solar esperada por Machine Learning (v2 do modelo do Gustavo)
 # MAGIC
-# MAGIC Parte do modelo do Gustavo (`gold.dmm_ml_potencial_municipio`): Random Forest que estima a potencia
+# MAGIC Parte do modelo do Gustavo (`gold.modelo_rf_potencia_municipio`): Random Forest que estima a potencia
 # MAGIC instalada (MW) de cada municipio pelas suas caracteristicas, com previsoes fora da amostra
 # MAGIC (validacao cruzada de 5 dobras). Mesmas variaveis: populacao, PIB per capita, densidade, domicilios,
 # MAGIC renda per capita, empresas, irradiacao e UF.
@@ -15,7 +15,7 @@
 # MAGIC grandes cidades (R2 em log e equilibrio da classificacao por faixa de tamanho).
 # MAGIC
 # MAGIC Modo `MODO = "comparar"`: so mede as configuracoes e devolve as metricas (nao grava nada).
-# MAGIC Modo `MODO = "publicar"`: grava `gold.dmm_ml_potencial_v2` com a configuracao escolhida.
+# MAGIC Modo `MODO = "publicar"`: grava `gold.modelo_rf_potencia_municipio_v2` com a configuracao escolhida.
 # MAGIC Nao altera a tabela do Gustavo.
 
 # COMMAND ----------
@@ -40,8 +40,8 @@ SELECT r.cod_municipio_ibge, r.nom_municipio, r.sig_uf, r.potencia_kw / 1000 AS 
        r.populacao_censo2022, r.pib_per_capita_reais, r.densidade_hab_km2, r.qtd_domicilios,
        r.renda_pc_media_reais, e.empresas_organizacoes, r.irradiacao_kwh_m2_dia,
        r.diferenca_pct AS ipne_diferenca_pct
-FROM {CATALOG}.gold.dmm_municipio_resumo r
-LEFT JOIN {CATALOG}.silver.ibge_empresas_2022 e USING (cod_municipio_ibge)
+FROM {CATALOG}.gold.app_municipio_oportunidade r
+LEFT JOIN {CATALOG}.silver.ibge_empresas_municipio_2022 e USING (cod_municipio_ibge)
 """).toPandas()
 
 VARIAVEIS = ["populacao_censo2022", "pib_per_capita_reais", "densidade_hab_km2", "qtd_domicilios",
@@ -121,7 +121,7 @@ if MODO == "comparar":
     ipne = dados["ipne_diferenca_pct"].to_numpy()
     tem_ipne = ~np.isnan(ipne)
     ref_ipne = equilibrio(np.where(tem_ipne, ipne > 0, False))
-    gus = spark.table(f"{CATALOG}.gold.dmm_ml_potencial_municipio").select(
+    gus = spark.table(f"{CATALOG}.gold.modelo_rf_potencia_municipio").select(
         "cod_municipio_ibge", "potencia_esperada_ml_mw").toPandas()
     esp_gus = dados[["cod_municipio_ibge"]].merge(gus, how="left", on="cod_municipio_ibge")["potencia_esperada_ml_mw"].to_numpy()
     resultado = {"ipne_v2 (referencia)": {"faixas": ref_ipne},
@@ -151,6 +151,6 @@ saida["r2_log"], saida["r2_mw"], saida["wape"] = m["r2_log"], m["r2_mw"], m["wap
 saida["treinado_em"] = datetime.now(timezone.utc).isoformat()
 
 spark.createDataFrame(saida).write.mode("overwrite").option("overwriteSchema", "true") \
-    .saveAsTable(f"{CATALOG}.gold.dmm_ml_potencial_v2")
-spark.sql(f"ALTER TABLE {CATALOG}.gold.dmm_ml_potencial_v2 SET TAGS ('autor' = 'dmm')")
+    .saveAsTable(f"{CATALOG}.gold.modelo_rf_potencia_municipio_v2")
+spark.sql(f"ALTER TABLE {CATALOG}.gold.modelo_rf_potencia_municipio_v2 SET TAGS ('autor' = 'dmm')")
 dbutils.notebook.exit(json.dumps({"publicado": CONFIG_ESCOLHIDA, **m}))

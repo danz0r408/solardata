@@ -13,8 +13,8 @@
 # MAGIC    melhor que a densidade.
 # MAGIC
 # MAGIC Gera (sem alterar tabelas de outros autores):
-# MAGIC - `pi-6`.bronze.dmm_ibge_centroide_municipio / `pi-6`.silver.dmm_centroide_municipio
-# MAGIC - `pi-6`.bronze.dmm_ibge_apartamento_municipio / `pi-6`.silver.dmm_apartamento_municipio
+# MAGIC - `pi-6`.bronze.dmm_ibge_centroide_municipio / `pi-6`.silver.ibge_centro_municipio
+# MAGIC - `pi-6`.bronze.dmm_ibge_apartamento_municipio / `pi-6`.silver.ibge_domicilios_apartamento_municipio
 # MAGIC
 # MAGIC Fontes:
 # MAGIC - https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR/metadados?intrarregiao=municipio
@@ -57,7 +57,7 @@ spark.createDataFrame(
     .where("cod_municipio_ibge is not null")
     # o Brasil fica entre ~-34 e ~6 de latitude e ~-74 e ~-28 de longitude
     .where("latitude between -34.5 and 6 and longitude between -74.5 and -28")
-    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.dmm_centroide_municipio")
+    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.ibge_centro_municipio")
 )
 
 # COMMAND ----------
@@ -85,20 +85,20 @@ spark.createDataFrame(
          .otherwise(F.expr("try_cast(pct_apartamento as double)")).alias("pct_apartamento"),
     )
     .where("cod_municipio_ibge is not null")
-    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.dmm_apartamento_municipio")
+    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.ibge_domicilios_apartamento_municipio")
 )
 
-for t in ["bronze.dmm_ibge_centroide_municipio", "silver.dmm_centroide_municipio",
-          "bronze.dmm_ibge_apartamento_municipio", "silver.dmm_apartamento_municipio"]:
+for t in ["bronze.dmm_ibge_centroide_municipio", "silver.ibge_centro_municipio",
+          "bronze.dmm_ibge_apartamento_municipio", "silver.ibge_domicilios_apartamento_municipio"]:
     spark.sql(f"ALTER TABLE {CATALOG}.{t} SET TAGS ('autor' = 'dmm')")
 
 # COMMAND ----------
 
 resumo = spark.sql(f"""
 SELECT
-  (SELECT count(*) FROM {CATALOG}.silver.dmm_centroide_municipio) AS municipios_com_centroide,
-  (SELECT count(pct_apartamento) FROM {CATALOG}.silver.dmm_apartamento_municipio) AS municipios_com_apartamento,
-  (SELECT round(avg(pct_apartamento), 2) FROM {CATALOG}.silver.dmm_apartamento_municipio) AS pct_apartamento_medio
+  (SELECT count(*) FROM {CATALOG}.silver.ibge_centro_municipio) AS municipios_com_centroide,
+  (SELECT count(pct_apartamento) FROM {CATALOG}.silver.ibge_domicilios_apartamento_municipio) AS municipios_com_apartamento,
+  (SELECT round(avg(pct_apartamento), 2) FROM {CATALOG}.silver.ibge_domicilios_apartamento_municipio) AS pct_apartamento_medio
 """).first().asDict()
 print(resumo)
 dbutils.notebook.exit(json.dumps(resumo))

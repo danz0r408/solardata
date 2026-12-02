@@ -23,23 +23,23 @@
 # MAGIC
 # MAGIC Ressalva: e um proxy de oportunidade, nao medida de demanda nem previsao de vendas.
 # MAGIC
-# MAGIC Fontes: ANEEL (fato_empreendimentos, fonte_id 7 e 8); IBGE PIB 2023 (SIDRA 5938), Censo 2022
+# MAGIC Fontes: ANEEL (fato_empreendimentos, fonte solar: dim_fonte_geracao.sig_tipo_geracao = UFV); IBGE PIB 2023 (SIDRA 5938), Censo 2022
 # MAGIC (populacao, densidade, domicilios, renda domiciliar per capita); INPE Atlas Solar 2017 (irradiacao global
 # MAGIC horizontal, Wh/m2.dia convertido para kWh). Renda, domicilios e irradiacao vem das tabelas silver
-# MAGIC ingeridas pelo Gustavo (`silver.ibge_*_2022`, `silver.inpe_solar_consolidado_2017`).
+# MAGIC ingeridas pelo Gustavo (`silver.ibge_*_2022`, `silver.inpe_irradiacao_municipio_2017`).
 # MAGIC Municipios sem correspondencia no INPE recebem a media da UF (`irradiacao_estimada = true`).
 # MAGIC
-# MAGIC **v3 (candidata):** v2 + proporcao de domicilios do tipo apartamento (Censo 2022, `silver.dmm_apartamento_municipio`,
+# MAGIC **v3 (candidata):** v2 + proporcao de domicilios do tipo apartamento (Censo 2022, `silver.ibge_domicilios_apartamento_municipio`,
 # MAGIC ingerida pelo `dmm_05`). A v3 so substitui a v2 se (1) o R2 em validacao cruzada nao piorar e (2) o
 # MAGIC coeficiente de apartamentos for negativo e significativo (t < -2). Senao, publica a v2.
 # MAGIC
 # MAGIC Modo `modo = comparar`: mede v2 e v3 e devolve as metricas (nao grava nada).
 # MAGIC Modo `modo = publicar`: grava as tabelas gold com a versao que passar no criterio.
 # MAGIC
-# MAGIC O resumo tambem leva latitude/longitude (centroide IBGE, `silver.dmm_centroide_municipio`) para o filtro por raio.
+# MAGIC O resumo tambem leva latitude/longitude (centroide IBGE, `silver.ibge_centro_municipio`) para o filtro por raio.
 # MAGIC
-# MAGIC Gera (sem alterar tabelas de outros autores): `gold.dmm_municipio_resumo`, `gold.dmm_kpi_municipio_anual`,
-# MAGIC `gold.dmm_ipne_modelo`. Nenhuma coluna pessoal (CPF/CNPJ, titular) e lida.
+# MAGIC Gera (sem alterar tabelas de outros autores): `gold.app_municipio_oportunidade`, `gold.app_municipio_serie_anual`,
+# MAGIC `gold.modelo_nota_coeficientes`. Nenhuma coluna pessoal (CPF/CNPJ, titular) e lida.
 
 # COMMAND ----------
 
@@ -53,7 +53,7 @@ MODO = dbutils.widgets.get("modo")
 assert MODO in ("comparar", "publicar"), MODO
 
 CATALOG = "`pi-6`"
-FONTES_SOLARES = (7, 8)
+TIPO_SOLAR = "UFV"  # filtra pelo atributo da dimensao, nao pela SK (fonte_id muda se a dim for recriada)
 
 spark.sql(f"""
 CREATE OR REPLACE TEMP VIEW solar AS
@@ -61,14 +61,15 @@ SELECT l.cod_municipio_ibge, t.ano, e.potencia_instalada_kw, e.qtd_uc_recebe_cre
 FROM {CATALOG}.gold.fato_empreendimentos e
 JOIN {CATALOG}.gold.dim_local l USING (local_id)
 JOIN {CATALOG}.gold.dim_tempo t USING (tempo_id)
-WHERE e.fonte_id IN {FONTES_SOLARES} AND e.potencia_instalada_kw > 0
+JOIN {CATALOG}.gold.dim_fonte_geracao g USING (fonte_id)
+WHERE g.sig_tipo_geracao = '{TIPO_SOLAR}' AND e.potencia_instalada_kw > 0
 """)
 
 # COMMAND ----------
 
 # Serie anual por municipio (sem 1900) com acumulado
 spark.sql(f"""
-CREATE OR REPLACE TABLE {CATALOG}.gold.dmm_kpi_municipio_anual AS
+CREATE OR REPLACE TABLE {CATALOG}.gold.app_municipio_serie_anual AS
 WITH anual AS (
   SELECT cod_municipio_ibge, ano,
          count(*) AS qtd_novas,
@@ -85,7 +86,7 @@ FROM anual
 # COMMAND ----------
 
 ano_pop = spark.sql(f"SELECT max(cast(ano as int)) FROM {CATALOG}.bronze.ibge_populacao_municipio").first()[0]
-ano_pib = spark.sql(f"SELECT max(ano) FROM {CATALOG}.silver.dmm_pib_municipio").first()[0]
+ano_pib = spark.sql(f"SELECT max(ano) FROM {CATALOG}.silver.ibge_pib_municipio").first()[0]
 periodo_ref = spark.sql("SELECT max(periodo_referencia) FROM solar").first()[0]
 ano_completo = spark.sql("SELECT max(ano) - 1 FROM solar").first()[0]  # o ultimo ano da base e parcial
 
@@ -101,7 +102,7 @@ novas AS (
   SELECT cod_municipio_ibge,
          sum(CASE WHEN ano = {ano_completo} THEN qtd_novas END) AS qtd_novas_ultimo_ano,
          sum(CASE WHEN ano = {ano_completo} - 1 THEN qtd_novas END) AS qtd_novas_ano_anterior
-  FROM {CATALOG}.gold.dmm_kpi_municipio_anual GROUP BY cod_municipio_ibge
+  FROM {CATALOG}.gold.app_municipio_serie_anual GROUP BY cod_municipio_ibge
 ),
 pop AS (
   SELECT cast(cod_municipio_ibge as int) AS cod_municipio_ibge, cast(populacao as bigint) AS populacao
@@ -113,7 +114,7 @@ censo AS (
 ),
 irr AS (
   SELECT cod_municipio_ibge, irradiacao_horizontal_kwh_m2_dia_provisoria AS irradiacao_kwh_m2_dia
-  FROM {CATALOG}.silver.inpe_solar_consolidado_2017 WHERE status_correspondencia = 'IDENTIFICADO'
+  FROM {CATALOG}.silver.inpe_irradiacao_municipio_2017 WHERE status_correspondencia = 'IDENTIFICADO'
 )
 SELECT l.cod_municipio_ibge, l.nom_municipio, l.sig_uf, l.nom_regiao,
        coalesce(e.qtd_instalacoes, 0) AS qtd_instalacoes,
@@ -129,13 +130,13 @@ LEFT JOIN estoque e USING (cod_municipio_ibge)
 LEFT JOIN novas n USING (cod_municipio_ibge)
 LEFT JOIN pop p USING (cod_municipio_ibge)
 LEFT JOIN censo c USING (cod_municipio_ibge)
-LEFT JOIN {CATALOG}.silver.dmm_pib_municipio b USING (cod_municipio_ibge)
-LEFT JOIN {CATALOG}.silver.dmm_densidade_municipio d USING (cod_municipio_ibge)
+LEFT JOIN {CATALOG}.silver.ibge_pib_municipio b USING (cod_municipio_ibge)
+LEFT JOIN {CATALOG}.silver.ibge_densidade_municipio d USING (cod_municipio_ibge)
 LEFT JOIN {CATALOG}.silver.ibge_renda_domiciliar_2022 r USING (cod_municipio_ibge)
 LEFT JOIN {CATALOG}.silver.ibge_domicilios_codificados_2022 dom USING (cod_municipio_ibge)
 LEFT JOIN irr i USING (cod_municipio_ibge)
-LEFT JOIN {CATALOG}.silver.dmm_apartamento_municipio ap USING (cod_municipio_ibge)
-LEFT JOIN {CATALOG}.silver.dmm_centroide_municipio ce USING (cod_municipio_ibge)
+LEFT JOIN {CATALOG}.silver.ibge_domicilios_apartamento_municipio ap USING (cod_municipio_ibge)
+LEFT JOIN {CATALOG}.silver.ibge_centro_municipio ce USING (cod_municipio_ibge)
 """).toPandas()
 
 # Sem correspondencia no INPE: media da UF, marcada como estimada
@@ -265,7 +266,7 @@ for c in ["diferenca_pct", "crescimento_ultimo_ano_pct", "residuo_log", "irradia
     base[c] = base[c].round(4)
 
 spark.createDataFrame(base).write.mode("overwrite").option("overwriteSchema", "true") \
-    .saveAsTable(f"{CATALOG}.gold.dmm_municipio_resumo")
+    .saveAsTable(f"{CATALOG}.gold.app_municipio_oportunidade")
 
 # COMMAND ----------
 
@@ -285,9 +286,9 @@ modelo = pd.DataFrame([{
     "treinado_em": datetime.now(timezone.utc).isoformat(),
 }])
 spark.createDataFrame(modelo).write.mode("overwrite").option("overwriteSchema", "true") \
-    .saveAsTable(f"{CATALOG}.gold.dmm_ipne_modelo")
+    .saveAsTable(f"{CATALOG}.gold.modelo_nota_coeficientes")
 
-for t in ["dmm_municipio_resumo", "dmm_kpi_municipio_anual", "dmm_ipne_modelo"]:
+for t in ["app_municipio_oportunidade", "app_municipio_serie_anual", "modelo_nota_coeficientes"]:
     spark.sql(f"ALTER TABLE {CATALOG}.gold.{t} SET TAGS ('autor' = 'dmm')")
 
 # COMMAND ----------
@@ -295,6 +296,6 @@ for t in ["dmm_municipio_resumo", "dmm_kpi_municipio_anual", "dmm_ipne_modelo"]:
 display(spark.sql(f"""
 SELECT nom_municipio, sig_uf, qtd_instalacoes, round(qtd_esperada) esperado,
        round(diferenca_pct * 100, 1) dif_pct, ipne
-FROM {CATALOG}.gold.dmm_municipio_resumo
+FROM {CATALOG}.gold.app_municipio_oportunidade
 WHERE populacao > 100000 ORDER BY rank_ipne LIMIT 20
 """))

@@ -24,12 +24,12 @@ CATALOG = "`pi-6`"
 ANO_CORTE = 2023
 ANOS_DEPOIS = (2024, 2025)
 
-base = spark.sql(f"SELECT * FROM {CATALOG}.gold.dmm_municipio_resumo").toPandas()
+base = spark.sql(f"SELECT * FROM {CATALOG}.gold.app_municipio_oportunidade").toPandas()
 anual = spark.sql(f"""
 SELECT cod_municipio_ibge,
        max(CASE WHEN ano <= {ANO_CORTE} THEN qtd_acumulada END) AS inst_corte,
        sum(CASE WHEN ano IN {ANOS_DEPOIS} THEN qtd_novas ELSE 0 END) AS novas_depois
-FROM {CATALOG}.gold.dmm_kpi_municipio_anual GROUP BY cod_municipio_ibge
+FROM {CATALOG}.gold.app_municipio_serie_anual GROUP BY cod_municipio_ibge
 """).toPandas()
 d = base.merge(anual, on="cod_municipio_ibge", how="left")
 d["inst_corte"] = d["inst_corte"].fillna(0)

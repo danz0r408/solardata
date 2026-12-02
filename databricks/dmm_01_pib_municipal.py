@@ -7,7 +7,7 @@
 # MAGIC
 # MAGIC Gera (sem alterar nenhuma tabela existente):
 # MAGIC - `pi-6`.bronze.dmm_ibge_pib_municipio - resposta bruta do SIDRA, tudo string
-# MAGIC - `pi-6`.silver.dmm_pib_municipio - tipado: cod_municipio_ibge, ano, pib_mil_reais
+# MAGIC - `pi-6`.silver.ibge_pib_municipio - tipado: cod_municipio_ibge, ano, pib_mil_reais
 # MAGIC
 # MAGIC Fonte: https://apisidra.ibge.gov.br/values/t/5938/n6/all/v/37/p/last%201
 
@@ -50,14 +50,14 @@ silver = (
     )
     .where("cod_municipio_ibge is not null")
 )
-silver.write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.dmm_pib_municipio")
+silver.write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.ibge_pib_municipio")
 
-for t in ["bronze.dmm_ibge_pib_municipio", "silver.dmm_pib_municipio"]:
+for t in ["bronze.dmm_ibge_pib_municipio", "silver.ibge_pib_municipio"]:
     spark.sql(f"ALTER TABLE {CATALOG}.{t} SET TAGS ('autor' = 'dmm')")
 
 display(spark.sql(f"""
     SELECT ano, count(*) municipios, count(pib_mil_reais) com_pib, sum(pib_mil_reais) pib_total_mil_reais
-    FROM {CATALOG}.silver.dmm_pib_municipio GROUP BY ano
+    FROM {CATALOG}.silver.ibge_pib_municipio GROUP BY ano
 """))
 
 # COMMAND ----------
@@ -68,7 +68,7 @@ display(spark.sql(f"""
 # MAGIC Usada no IPNE como proxy de verticalizacao: cidades densas tem mais apartamentos
 # MAGIC e menos telhado proprio, o que limita a GD residencial independente de renda.
 # MAGIC
-# MAGIC Gera `pi-6`.bronze.dmm_ibge_densidade_municipio e `pi-6`.silver.dmm_densidade_municipio.
+# MAGIC Gera `pi-6`.bronze.dmm_ibge_densidade_municipio e `pi-6`.silver.ibge_densidade_municipio.
 
 # COMMAND ----------
 
@@ -92,8 +92,8 @@ spark.createDataFrame(
         F.expr("try_cast(densidade as double)").alias("densidade_hab_km2"),
     )
     .where("cod_municipio_ibge is not null")
-    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.dmm_densidade_municipio")
+    .write.mode("overwrite").saveAsTable(f"{CATALOG}.silver.ibge_densidade_municipio")
 )
 
-for t in ["bronze.dmm_ibge_densidade_municipio", "silver.dmm_densidade_municipio"]:
+for t in ["bronze.dmm_ibge_densidade_municipio", "silver.ibge_densidade_municipio"]:
     spark.sql(f"ALTER TABLE {CATALOG}.{t} SET TAGS ('autor' = 'dmm')")

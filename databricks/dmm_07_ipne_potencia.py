@@ -25,20 +25,21 @@ CATALOG = "`pi-6`"
 CORTE, DEPOIS = 2023, (2024, 2025)
 MIN_INST_KW_MEDIO = 20  # mesma regra da API
 
-base = spark.sql(f"SELECT * FROM {CATALOG}.gold.dmm_municipio_resumo").toPandas()
+base = spark.sql(f"SELECT * FROM {CATALOG}.gold.app_municipio_oportunidade").toPandas()
 anual = spark.sql(f"""
 SELECT cod_municipio_ibge,
        max(CASE WHEN ano <= {CORTE} THEN qtd_acumulada END) AS inst_corte,
        max(CASE WHEN ano <= {CORTE} THEN potencia_kw_acumulada END) AS kw_corte,
        sum(CASE WHEN ano IN {DEPOIS} THEN potencia_kw_nova ELSE 0 END) AS kw_depois
-FROM {CATALOG}.gold.dmm_kpi_municipio_anual GROUP BY cod_municipio_ibge
+FROM {CATALOG}.gold.app_municipio_serie_anual GROUP BY cod_municipio_ibge
 """).toPandas()
 remoto = spark.sql(f"""
 SELECT l.cod_municipio_ibge,
        sum(CASE WHEN e.dsc_modalidade IN ('Auto consumo remoto', 'Compartilhada') THEN e.potencia_instalada_kw ELSE 0 END)
          / sum(e.potencia_instalada_kw) AS frac_kw_remoto
 FROM {CATALOG}.gold.fato_empreendimentos e JOIN {CATALOG}.gold.dim_local l USING (local_id)
-WHERE e.fonte_id IN (7, 8) AND e.potencia_instalada_kw > 0
+JOIN {CATALOG}.gold.dim_fonte_geracao g USING (fonte_id)
+WHERE g.sig_tipo_geracao = 'UFV' AND e.potencia_instalada_kw > 0
 GROUP BY l.cod_municipio_ibge
 """).toPandas()
 d = base.merge(anual, on="cod_municipio_ibge", how="left").merge(remoto, on="cod_municipio_ibge", how="left")

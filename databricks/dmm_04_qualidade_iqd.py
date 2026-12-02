@@ -3,7 +3,7 @@
 # MAGIC # dmm_04 - Framework de Controle da Qualidade de Dados (IQD)
 # MAGIC
 # MAGIC Mede a qualidade de todas as tabelas publicadas que alimentam o app SolarData e grava o resultado em
-# MAGIC `gold.dmm_qualidade_indicadores` (uma linha por tabela e medicao; o historico e mantido para
+# MAGIC `gold.qualidade_iqd_tabelas` (uma linha por tabela e medicao; o historico e mantido para
 # MAGIC acompanhar a evolucao).
 # MAGIC
 # MAGIC **Dimensoes obrigatorias (entram no IQD, pesos iguais). Cada nulo e cobrado uma unica vez, na completude:**
@@ -29,7 +29,7 @@
 # MAGIC tabela vazia ou nao encontrada recebe 0% e faixa vermelha.
 # MAGIC
 # MAGIC Somente leitura sobre as tabelas medidas: nao altera, nao apaga e nao executa VACUUM.
-# MAGIC A unica escrita e o INSERT em `gold.dmm_qualidade_indicadores`.
+# MAGIC A unica escrita e o INSERT em `gold.qualidade_iqd_tabelas`.
 
 # COMMAND ----------
 
@@ -39,8 +39,8 @@ from datetime import datetime, timezone
 from pyspark.sql import Row
 
 CATALOG = "`pi-6`"
-DESTINO = f"{CATALOG}.gold.dmm_qualidade_indicadores"
-REF_MUNICIPIO = ("silver.populacao_municipio", "cod_municipio_ibge")  # lista oficial de municipios do IBGE
+DESTINO = f"{CATALOG}.gold.qualidade_iqd_tabelas"
+REF_MUNICIPIO = ("silver.ibge_populacao_municipio", "cod_municipio_ibge")  # lista oficial de municipios do IBGE
 # Numero esperado de municipios, declarado (revisar quando o IBGE instalar um municipio novo).
 # 5.571 em 2026: inclui Boa Esperanca do Norte/MT. A propria referencia e conferida contra ele.
 N_MUNICIPIOS = 5571
@@ -107,7 +107,7 @@ TIPOS_GERACAO = ("sig_tipo_geracao no dominio da ANEEL (UFV, UTE, EOL, CGH)",
 
 TABELAS = [
     # Grupo 1 - ANEEL
-    dict(tabela="silver.empreendimentos_geracao", grupo="ANEEL", steward="Breno",
+    dict(tabela="silver.aneel_empreendimentos_gd", grupo="ANEEL", steward="Breno",
          pk=["cod_empreendimento"],
          criticos=["cod_empreendimento", "cod_municipio_ibge", "sig_agente", "sig_tipo_geracao",
                    "cnpj_distribuidora", "dsc_classe_consumo", "potencia_instalada_kw", "data_atualizacao_cadastral"],
@@ -122,7 +122,7 @@ TABELAS = [
          criticos=["cod_empreendimento", "agente_id", "local_id", "tempo_id", "fonte_id", "potencia_instalada_kw"],
          fks=[("agente_id", "gold.dim_agente", "agente_id"), ("local_id", "gold.dim_local", "local_id"),
               ("tempo_id", "gold.dim_tempo", "tempo_id"), ("fonte_id", "gold.dim_fonte_geracao", "fonte_id")],
-         reconcilia=[("mesma quantidade de registros da silver", "silver.empreendimentos_geracao")],
+         reconcilia=[("mesma quantidade de registros da silver", "silver.aneel_empreendimentos_gd")],
          validade=[POTENCIA, SEM_DATA_1900, DATA_PERIODO, TIPO_CONSUMIDOR, *SEM_DESCONHECIDO]),
     dict(tabela="gold.dim_local", grupo="ANEEL", steward="Breno",
          pk=["cod_municipio_ibge"], pk_tecnica="local_id", cobertura=True,
@@ -144,28 +144,28 @@ TABELAS = [
          validade=[("ano e mes coerentes com a data", "ano = year(data) AND mes = month(data)")]),
 
     # Grupo 2 - IBGE populacao (referencia de municipios: nao tem FK)
-    dict(tabela="silver.populacao_municipio", grupo="IBGE populacao", steward="Bruno",
+    dict(tabela="silver.ibge_populacao_municipio", grupo="IBGE populacao", steward="Bruno",
          pk=["cod_municipio_ibge", "ano"], cobertura=True,
          criticos=["cod_municipio_ibge", "ano", "populacao", "origem"], fks=[],
          validade=[COD_MUN, ("populacao maior que zero", "populacao > 0"),
                    ("ano entre 2012 e o ano atual", "ano BETWEEN 2012 AND year(current_date())")]),
 
     # Grupo 3 - IBGE PIB e densidade
-    dict(tabela="silver.dmm_pib_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
+    dict(tabela="silver.ibge_pib_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
          pk=["cod_municipio_ibge", "ano"], cobertura=True, criticos=["cod_municipio_ibge", "ano", "pib_mil_reais"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("pib_mil_reais maior que zero", "pib_mil_reais > 0")]),
-    dict(tabela="silver.dmm_densidade_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
+    dict(tabela="silver.ibge_densidade_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
          pk=["cod_municipio_ibge", "ano"], cobertura=True,
          criticos=["cod_municipio_ibge", "ano", "densidade_hab_km2"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("densidade_hab_km2 maior que zero", "densidade_hab_km2 > 0")]),
     # dmm_05: usadas pelo IPNE v3 (apartamentos) e pelo filtro por raio do app (centroides)
-    dict(tabela="silver.dmm_apartamento_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
+    dict(tabela="silver.ibge_domicilios_apartamento_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
          pk=["cod_municipio_ibge", "ano"], cobertura=True, criticos=["cod_municipio_ibge", "ano", "pct_apartamento"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("pct_apartamento entre 0 e 100", "pct_apartamento BETWEEN 0 AND 100")]),
-    dict(tabela="silver.dmm_centroide_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
+    dict(tabela="silver.ibge_centro_municipio", grupo="IBGE PIB e densidade", steward="Bruno",
          pk=["cod_municipio_ibge"], cobertura=True, criticos=["cod_municipio_ibge", "latitude", "longitude"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("coordenadas dentro do Brasil",
@@ -181,11 +181,11 @@ TABELAS = [
          pk=["cod_municipio_ibge"], cobertura=True, criticos=["cod_municipio_ibge", "sig_uf", "qtd_domicilios"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, UF_VALIDA, UF_COERENTE, ("qtd_domicilios maior que zero", "qtd_domicilios > 0")]),
-    dict(tabela="silver.ibge_empresas_2022", grupo="Censo 2022 e INPE", steward="Gustavo",
+    dict(tabela="silver.ibge_empresas_municipio_2022", grupo="Censo 2022 e INPE", steward="Gustavo",
          pk=["cod_municipio_ibge"], cobertura=True, criticos=["cod_municipio_ibge", "empresas_organizacoes"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("empresas_organizacoes nao negativo", "empresas_organizacoes >= 0")]),
-    dict(tabela="silver.inpe_solar_consolidado_2017", grupo="Censo 2022 e INPE", steward="Gustavo",
+    dict(tabela="silver.inpe_irradiacao_municipio_2017", grupo="Censo 2022 e INPE", steward="Gustavo",
          pk=["cod_municipio_ibge"], cobertura=True,
          criticos=["cod_municipio_ibge", "sig_uf", "irradiacao_horizontal_kwh_m2_dia_provisoria"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
@@ -194,24 +194,24 @@ TABELAS = [
                     "irradiacao_horizontal_kwh_m2_dia_provisoria BETWEEN 3 AND 7")]),
 
     # Grupo 5 - Gold consumida pela API/app
-    dict(tabela="gold.dmm_municipio_resumo", grupo="Gold do app", steward="Daniel",
+    dict(tabela="gold.app_municipio_oportunidade", grupo="Gold do app", steward="Daniel",
          pk=["cod_municipio_ibge"], cobertura=True,
          criticos=["cod_municipio_ibge", "nom_municipio", "sig_uf", "qtd_instalacoes", "populacao", "ipne"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, UF_VALIDA, UF_COERENTE, ("ipne entre 0 e 100", "ipne BETWEEN 0 AND 100"),
                    ("populacao maior que zero", "populacao > 0"),
                    ("qtd_instalacoes nao negativa", "qtd_instalacoes >= 0")]),
-    dict(tabela="gold.dmm_kpi_municipio_anual", grupo="Gold do app", steward="Daniel",
+    dict(tabela="gold.app_municipio_serie_anual", grupo="Gold do app", steward="Daniel",
          pk=["cod_municipio_ibge", "ano"], criticos=["cod_municipio_ibge", "ano", "qtd_novas", "potencia_kw_nova"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],
          validade=[COD_MUN, ("ano entre 2012 e o ano atual", "ano BETWEEN 2012 AND year(current_date())"),
                    ("qtd_novas nao negativa", "qtd_novas >= 0"),
                    ("potencia_kw_nova nao negativa", "potencia_kw_nova >= 0")]),
-    dict(tabela="gold.dmm_ipne_modelo", grupo="Gold do app", steward="Daniel",
+    dict(tabela="gold.modelo_nota_coeficientes", grupo="Gold do app", steward="Daniel",
          pk=["modelo"], criticos=["modelo", "formula", "r2", "n_municipios", "treinado_em"], fks=[],
          validade=[("r2 entre 0 e 1", "r2 BETWEEN 0 AND 1"),
                    ("n_municipios entre 1 e o total de municipios", f"n_municipios BETWEEN 1 AND {N_MUNICIPIOS}")]),
-    dict(tabela="gold.dmm_ml_potencial_municipio", grupo="Gold do app", steward="Gustavo",
+    dict(tabela="gold.modelo_rf_potencia_municipio", grupo="Gold do app", steward="Gustavo",
          pk=["cod_municipio_ibge"], cobertura=True,
          criticos=["cod_municipio_ibge", "potencia_instalada_mw", "potencia_esperada_ml_mw", "situacao_ml"],
          fks=[("cod_municipio_ibge", *REF_MUNICIPIO)],

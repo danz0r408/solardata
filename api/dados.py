@@ -54,7 +54,7 @@ COLUNAS_RESUMO = [
 MIN_INST_KW_MEDIO = 20
 COLUNAS_ANUAL = ["cod_municipio_ibge", "ano", "qtd_novas", "potencia_kw_nova"]
 # Modelo de Machine Learning do Gustavo (Random Forest, potencia esperada em MW, fora da amostra)
-TABELA_ML = "dmm_ml_potencial_municipio"
+TABELA_ML = "modelo_rf_potencia_municipio"
 COLUNAS_ML = ["cod_municipio_ibge", "potencia_instalada_mw", "potencia_esperada_ml_mw", "situacao_ml",
               "algoritmo_ml", "metodologia_previsao"]
 CONVERSORES = {
@@ -310,9 +310,9 @@ class Repositorio:
         cat = f"`{config.CATALOGO}`.gold"
         self._db._conecta()  # autentica uma vez antes de abrir as consultas em paralelo
         consultas = {
-            "resumo": f"SELECT {', '.join(COLUNAS_RESUMO)} FROM {cat}.dmm_municipio_resumo",
-            "anual": f"SELECT {', '.join(COLUNAS_ANUAL)} FROM {cat}.dmm_kpi_municipio_anual",
-            "modelo": f"SELECT * FROM {cat}.dmm_ipne_modelo",
+            "resumo": f"SELECT {', '.join(COLUNAS_RESUMO)} FROM {cat}.app_municipio_oportunidade",
+            "anual": f"SELECT {', '.join(COLUNAS_ANUAL)} FROM {cat}.app_municipio_serie_anual",
+            "modelo": f"SELECT * FROM {cat}.modelo_nota_coeficientes",
             "ml": f"SELECT {', '.join(COLUNAS_ML)} FROM {cat}.{TABELA_ML}",
         }
         # Consultas independentes: em paralelo, a carga leva o tempo da mais lenta
