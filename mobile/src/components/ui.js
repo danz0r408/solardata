@@ -258,8 +258,6 @@ export function Selo({ titulo, tom = "neutro" }) {
 // Selos de um município de ranking. O motivo de "Muitos prédios" fica visível no próprio selo.
 export function textoSelos(m) {
   const selos = [];
-  if (m.concordam) selos.push({ titulo: "Confirmado por 2 modelos", tom: "petrol" });
-  if (m.discordam) selos.push({ titulo: "Modelos discordam", tom: "alerta" });
   if (m.apartamentos) selos.push({ titulo: "Muitos prédios (menos telhados)", tom: "neutro" });
   return selos;
 }

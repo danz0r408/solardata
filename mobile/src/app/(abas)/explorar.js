@@ -263,17 +263,6 @@ const Ficha = memo(function Ficha({ r, serie, metricasML, ehBase, aoTornarBase, 
         </Secao>
       ) : null}
 
-      {/* 4) Confirmação por Machine Learning: o veredito uma vez e as duas leituras de MW lado a lado */}
-      <Secao titulo={ML.titulo}>
-        {ml ? (
-          <>
-            {/* o número do app é sempre o da nota; o Machine Learning só confirma ou alerta */}
-            <Veredito texto={r.veredito_modelos} tom={tom} style={{ marginTop: 0 }} />
-            {!ml.confiavel && !r.veredito_modelos ? <Aviso>{ML.poucoConfiavel}</Aviso> : null}
-            <Txt variante="legenda" style={{ marginTop: 8 }}>{ML.explica}</Txt>
-          </>
-        ) : <Aviso style={{ marginTop: 0 }}>{r.tipo === "uf" ? ML.semModeloUF : ML.semModelo}</Aviso>}
-      </Secao>
 
       {/* 5) Mercado hoje: instalações, potência e evolução */}
       <Secao titulo="Mercado hoje">

@@ -62,7 +62,7 @@ export default function Perfil() {
         Math.round(m.r2 * 100) + "% da variação entre eles" + validacao + ". PIB " + m.ano_pib +
         ", Censo " + m.ano_populacao_modelo + (m.ano_irradiacao ? ", INPE " + m.ano_irradiacao : "") +
         ", base ANEEL " + m.periodo_referencia + ".";
-      const ml = m.ml && m.ml.r2_mw != null
+      const ml = false && m.ml && m.ml.r2_mw != null
         ? "Segundo modelo: " + numero(m.ml.n_municipios) + " municípios, explica " + Math.round(m.ml.r2_mw * 100) +
           "% da variação da potência, com erro médio de " + numero(m.ml.erro_medio_mw, 1) + " MW (estimativas fora da amostra)."
         : "";
@@ -138,8 +138,6 @@ export default function Perfil() {
           <P partes={[[INSTALACOES_QUE_FALTAM[0], true], [INSTALACOES_QUE_FALTAM[1]]]} />
           <P partes={[["Ver cidades parecidas", true], [" (no Início) lista as cidades do Brasil com perfil mais próximo, só para comparar. Elas não entram no cálculo da nota."]]} />
           <P partes={[[RESSALVA + " Tarifa, distribuidora e moradores em prédio também pesam. Por isso o app mostra um alerta quando muitos moram em prédio ou o mercado é pequeno."]]} />
-          <P partes={[["Segundo modelo (potência)", true], [" (aba Explorar): um modelo de Machine Learning (Random Forest) estima a potência em MW que a cidade comportaria. Quando ele e a nota apontam potencial a instalar, e ele vê pelo menos um quarto dos MW que a nota vê, a cidade aparece como "],
-            ["Confirmado por 2 modelos", true], ["; quando discordam, com alerta. Acima de 1 milhão de habitantes, ele é menos confiável."]]} />
           {modelo.ipne ? <Txt variante="legenda" style={{ marginTop: 12 }}>{modelo.ipne}</Txt> : null}
           {modelo.ml ? <Txt variante="legenda" style={{ marginTop: 6 }}>{modelo.ml}</Txt> : null}
         </Expansivel>

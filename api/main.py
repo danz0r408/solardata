@@ -264,7 +264,8 @@ def discordam(b: Base, m: dict) -> bool:
 
 def duvidoso(b: Base, m: dict) -> bool:
     """Cidade que o proprio app manda olhar com cautela: muitos predios ou modelos em desacordo."""
-    return muitos_apartamentos(m) or discordam(b, m)
+    # o Machine Learning saiu da interface (02/12/2026): sem selo visivel, discordancia nao manda mais a cidade para o fim
+    return muitos_apartamentos(m)
 
 
 def veredito_modelos(b: Base, m: dict) -> str | None:

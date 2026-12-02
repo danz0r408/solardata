@@ -380,8 +380,6 @@
   function selos(m) {
     var partes = [];
     if (m.distancia_km != null) partes.push('<span class="rank__dist">' + numero(m.distancia_km) + " km</span>");
-    if (m.concordam) partes.push('<span class="selo selo--concordam">Confirmado por 2 modelos</span>');
-    if (m.discordam) partes.push('<span class="selo selo--alerta">Modelos discordam</span>');
     if (m.apartamentos) partes.push('<span class="selo">Muitos prédios</span>');
     var html = partes.length ? '<span class="selos">' + partes.join("") + "</span>" : "";
     if (m.apartamentos) html += '<span class="rank__nota">Muita gente mora em prédio: parte dos clientes são condomínios e empresas.</span>';

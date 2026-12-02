@@ -167,7 +167,6 @@ export default function Rankings() {
               <Chip titulo={"Perto da minha base (" + app.raio + " km)"} ativo={pertoAtivo}
                 onPress={() => { setErro(null); setPerto((p) => !p); }} />
             ) : null}
-            <Chip titulo="Confirmado por 2 modelos" ativo={concordam} onPress={() => setConcordam((v) => !v)} />
             {ordem === "espaco" ? (
               <Chip titulo="Incluir cidades com ressalvas" ativo={todas} onPress={() => setTodas((v) => !v)} />
             ) : null}

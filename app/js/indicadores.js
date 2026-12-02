@@ -554,24 +554,11 @@
 
   var ultimoResumo = null;
 
+  // o Machine Learning saiu da interface (decisão de 02/12/2026); o app mostra só a nota
   function renderML(r) {
     ultimoResumo = r;
-    var T = SD.textos.ml, ml = r.ml, ipne = r.ipne;
-    var aviso = el("f-ml-aviso");
-    var tom = ipne && ipne.concordam ? "confirmado" : ipne && ipne.discordam ? "alerta" : "neutro";
-    SD.preencheVeredito(el("f-veredito"), ml ? r.veredito_modelos : null, tom);
-    if (!ml) {
-      aviso.hidden = false;
-      aviso.textContent = r.tipo === "uf" ? T.semModeloUF : T.semModelo;
-      el("f-ml-nota").textContent = "";
-      return;
-    }
-    // o número do app é sempre o da nota; o Machine Learning só confirma ou alerta (sem um segundo MW na tela)
-    // acima de 1 milhão a frase dos dois modelos já é o aviso de confiabilidade
-    aviso.hidden = ml.confiavel || !!r.veredito_modelos;
-    aviso.textContent = T.poucoConfiavel;
-    el("f-ml-nota").textContent = T.explica;
   }
+
 
   // métricas do modelo, buscadas uma vez para a nota de rodapé
   var metricasML = null;

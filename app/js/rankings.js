@@ -176,11 +176,6 @@
     });
     ligaGrupo("#rk-raio", function (b) { SD.raio.escolhe(Number(b.dataset.raio)); municipios.recarrega(); });
   }
-  el("rk-concordam").addEventListener("click", function () {
-    filtros.concordam = !filtros.concordam;
-    this.setAttribute("aria-pressed", String(filtros.concordam));
-    municipios.recarrega();
-  });
   el("rk-todas").addEventListener("click", function () {
     filtros.todas = !filtros.todas;
     this.setAttribute("aria-pressed", String(filtros.todas));

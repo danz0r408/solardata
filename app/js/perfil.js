@@ -43,11 +43,6 @@
       Math.round(m.r2 * 100) + "% da variação entre eles" + validacao + ". PIB " + m.ano_pib +
       ", Censo " + m.ano_populacao_modelo + (m.ano_irradiacao ? ", INPE " + m.ano_irradiacao : "") +
       ", base ANEEL " + m.periodo_referencia + ".";
-    if (m.ml && m.ml.r2_mw != null) {
-      el("ml-info").textContent = "Segundo modelo: " + fmt.numero(m.ml.n_municipios) + " municípios, explica " +
-        Math.round(m.ml.r2_mw * 100) + "% da variação da potência, com erro médio de " +
-        fmt.numero(m.ml.erro_medio_mw, 1) + " MW (estimativas fora da amostra).";
-    }
   }).catch(function () { /* informação complementar */ });
 
   // Sobre os dados: se o app lê o Databricks ao vivo ou uma cópia (só aqui, fora das telas de venda)
